@@ -208,6 +208,7 @@ describe('config export', () => {
     expect(Object.keys(parsed.tables).sort()).toEqual(
       [
         'forward_auth_access',
+        'host_sets',
         'l4_proxy_host_agents',
         'l4_proxy_hosts',
         'mtls_access_rules',

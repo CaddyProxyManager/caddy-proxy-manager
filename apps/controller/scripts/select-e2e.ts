@@ -494,6 +494,7 @@ export const NAMESPACES: Readonly<Record<string, Specs>> = {
   groups: GROUPS,
   hostReview: [...PROXY_HOSTS, ...L4],
   hostHistory: HOST_HISTORY,
+  hostSets: L4,
   l4ProxyHosts: L4,
   logs: LOGS,
   mtlsRoles: CERTIFICATES,

@@ -365,6 +365,13 @@
       "when": 1793414400000,
       "tag": "0051_waf_exclusion_sets",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1793500800000,
+      "tag": "0052_host_sets",
+      "breakpoints": true
     }
   ]
 }

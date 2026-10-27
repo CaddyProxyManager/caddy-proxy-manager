@@ -82,6 +82,7 @@ export const MIGRATION_GROUPS: MigrationGroup[] = [
       "come with them, because a host that lost its access list would be published unprotected.",
     tables: [
       "proxy_hosts",
+      "host_sets",
       "l4_proxy_hosts",
       "mtls_access_rules",
       "forward_auth_redirect_intents",

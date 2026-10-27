@@ -40,6 +40,7 @@ const signedIn = (resource: CapabilityResource, access: TokenAccess): TokenRequi
 const REST_RESOURCES: ReadonlyArray<readonly [string, CapabilityResource]> = [
   ["/api/v1/proxy-hosts", "hosts"],
   ["/api/v1/l4-proxy-hosts", "hosts"],
+  ["/api/v1/host-sets", "hosts"],
   ["/api/l4-ports", "hosts"],
   ["/api/v1/access-lists", "accessLists"],
   ["/api/v1/certificates", "certificates"],

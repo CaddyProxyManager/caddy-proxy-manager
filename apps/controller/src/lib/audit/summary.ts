@@ -55,6 +55,7 @@ export const AUDIT_SUMMARY_PATTERNS: readonly AuditSummaryPattern[] = [
     pattern: /^Applied WAF override mode results on proxy host (?<name>.+)$/s,
   },
   ...lifecycle("l4_proxy_host", "L4 proxy host", "l4ProxyHost"),
+  ...lifecycle("host_set", "host set", "hostSet"),
   ...lifecycle("certificate", "certificate", "certificate"),
   ...lifecycle("ca_certificate", "CA certificate", "caCertificate"),
   ...lifecycle("mtls_role", "mTLS role", "mtlsRole"),

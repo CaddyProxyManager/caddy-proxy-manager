@@ -47,7 +47,7 @@ import {
 
 export { getApprovalPolicy } from "./kinds";
 
-type Submitter = {
+export type Submitter = {
   userId: number;
   /** Through an API token: the policy's "Apply to API tokens" decides what happens. */
   viaToken?: boolean;

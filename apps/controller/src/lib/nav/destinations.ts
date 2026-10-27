@@ -9,6 +9,7 @@ export type DestinationId =
   | "overview"
   | "proxy-hosts"
   | "l4-proxy-hosts"
+  | "host-sets"
   | "agents"
   | "analytics"
   | "access-lists"
@@ -41,6 +42,7 @@ export type NavLabelKey =
   | "overview"
   | "proxyHosts"
   | "l4ProxyHosts"
+  | "hostSets"
   | "agents"
   | "analytics"
   | "accessLists"
@@ -85,6 +87,13 @@ export const DESTINATIONS: readonly Destination[] = [
     id: "l4-proxy-hosts",
     href: "/l4-proxy-hosts",
     labelKey: "l4ProxyHosts",
+    railGroup: "hosts",
+    capability: "hosts:read",
+  },
+  {
+    id: "host-sets",
+    href: "/host-sets",
+    labelKey: "hostSets",
     railGroup: "hosts",
     capability: "hosts:read",
   },

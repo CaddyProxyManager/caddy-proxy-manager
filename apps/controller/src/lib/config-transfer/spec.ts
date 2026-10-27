@@ -108,6 +108,7 @@ export const CONFIG_TABLES: readonly TableSpec[] = [
     parent: { table: "proxy_hosts", column: "proxyHostId", onMissing: "dropRow" },
     mustResolve: ["userId", "groupId"],
   },
+  { table: "host_sets", section: "hosts" },
   { table: "l4_proxy_hosts", section: "hosts", mustResolve: ["accessListId"] },
   {
     table: "l4_proxy_host_agents",

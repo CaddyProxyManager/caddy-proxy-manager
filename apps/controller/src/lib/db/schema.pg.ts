@@ -872,6 +872,21 @@ export const forwardAuthRedirectIntents = pgTable(
 
 // ── L4 Proxy Hosts ───────────────────────────────────────────────────
 
+/** Layer-4 hosts switched on and off together; a host is in at most one set. */
+export const hostSets = pgTable(
+  "host_sets",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    description: text("description"),
+    createdAt: text("createdAt").notNull(),
+    updatedAt: text("updatedAt").notNull(),
+  },
+  (table) => ({
+    nameUnique: uniqueIndex("host_sets_name_unique").on(table.name),
+  }),
+);
+
 export const l4ProxyHosts = pgTable(
   "l4_proxy_hosts",
   {
@@ -893,6 +908,7 @@ export const l4ProxyHosts = pgTable(
       onDelete: "set null",
     }),
     ownerUserId: integer("ownerUserId").references(() => users.id, { onDelete: "set null" }),
+    hostSetId: integer("hostSetId").references(() => hostSets.id, { onDelete: "set null" }),
     meta: text("meta"),
     enabled: boolean("enabled").notNull().default(true),
     createdAt: text("createdAt").notNull(),

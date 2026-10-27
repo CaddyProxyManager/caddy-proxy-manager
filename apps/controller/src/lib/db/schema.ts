@@ -49,6 +49,7 @@ export const {
   forwardAuthExchanges,
   forwardAuthRedirectIntents,
   l4ProxyHosts,
+  hostSets,
   proxyHostAgents,
   l4ProxyHostAgents,
   groupIdpMappings,
