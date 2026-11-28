@@ -4,7 +4,8 @@ name: Site
 # Pages; dev.caddyproxy.com is main's, pushed to the dev-site repository's gh-pages, since a
 # repository has one Pages site. Release dispatches this on main for every version (a GITHUB_TOKEN
 # release raises no event, and github-pages deploys only from main): `both` for a stable one, `dev`
-# for a prerelease. PRs build and test only. All of controller `src/`: demos reach it.
+# for a prerelease. Dispatch by hand to ship a site fix with no version change; dev builds the
+# dispatched ref. PRs build and test only. All of controller `src/`: demos reach it.
 on:
   pull_request:
     paths:
@@ -16,10 +17,16 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: Which site to deploy. Stable rebuilds the newest stable tag, never main
+        description: Which site to deploy
         type: choice
         options: [dev, stable, both]
         default: dev
+      # A choice, never a free ref: one feeding checkout lets any commit seed main's cache.
+      stable-source:
+        description: What caddyproxy.com is built from. main ships a fix with no release, and any unreleased docs on main with it
+        type: choice
+        options: [newest stable tag, main]
+        default: newest stable tag
 
 # The deploy jobs ask for their own permissions, so a PR's run never holds them.
 permissions:
@@ -39,6 +46,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           TARGET: ${{ inputs.target }}
+          STABLE_SOURCE: ${{ inputs.stable-source }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -50,11 +58,20 @@ jobs:
             add preview "" ""
           else
             if [ "$TARGET" != dev ]; then
-              # A tag, not main: main may already carry the next prerelease's docs.
-              tag="$(gh api "repos/${REPO}/git/matching-refs/tags/v" --paginate --jq '.[].ref | ltrimstr("refs/tags/")' \
-                | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
-              [ -n "$tag" ] || { echo "::error::no stable tag to deploy"; exit 1; }
-              add stable "$tag" https://caddyproxy.com
+              # Fail here rather than after both builds: github-pages refuses any other branch.
+              if [ "$GITHUB_REF" != refs/heads/main ]; then
+                echo "::error::caddyproxy.com deploys only from a run dispatched on main"
+                exit 1
+              fi
+              if [ "$STABLE_SOURCE" = main ]; then
+                add stable "$GITHUB_SHA" https://caddyproxy.com
+              else
+                # Main may already carry the next prerelease's docs.
+                tag="$(gh api "repos/${REPO}/git/matching-refs/tags/v" --paginate --jq '.[].ref | ltrimstr("refs/tags/")' \
+                  | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+                [ -n "$tag" ] || { echo "::error::no stable tag to deploy"; exit 1; }
+                add stable "$tag" https://caddyproxy.com
+              fi
             fi
             if [ "$TARGET" != stable ]; then
               add dev "$GITHUB_SHA" https://dev.caddyproxy.com
