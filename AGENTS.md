@@ -64,6 +64,12 @@ The site has two test suites, both run by `site.yml`. `bun run --filter @cpm/sit
 data a demo copies from the controller to the original; `test:e2e` (from `apps/site`, after a
 build) opens every page and fails if a demo does not hydrate or throws while it does.
 
+It deploys twice. caddyproxy.com is built from the newest stable tag and moves only on a stable
+release; dev.caddyproxy.com is main's, rebuilt on every release including prereleases, and is
+pushed to the `dev-site` repository because a repository has one Pages site. `SITE_URL` picks the
+domain at build time, and anything but caddyproxy.com is built `noindex`. Steps more than one
+workflow repeats live as composite actions in `.github/actions/`, which hold the Bun pin.
+
 ## The agent connects inwards
 
 The agent dials the controller and holds one GraphQL subscription open at `/api/graphql`,

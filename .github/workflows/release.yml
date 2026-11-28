@@ -231,20 +231,22 @@ jobs:
 
           gh release create "${args[@]}"
 
-      - name: Build and publish the images for this tag
+      - name: Build the images and deploy the docs for this tag
         if: steps.version.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
         run: |
           set -euo pipefail
           # A tag pushed with GITHUB_TOKEN starts no workflow; dispatch is the exception. --ref so
           # metadata-action reads the version off the tag.
           gh workflow run docker-build-trusted.yml --ref "$TAG"
           echo "Dispatched docker-build-trusted at ${TAG}"
-          # The docs publish per release. On main: github-pages deploys from main only.
-          gh workflow run site.yml --ref main
-          echo "Dispatched site"
+          # On main: github-pages deploys from main only. caddyproxy.com moves on stable releases alone.
+          if [ "$PRERELEASE" = true ]; then target=dev; else target=both; fi
+          gh workflow run site.yml --ref main -f target="$target"
+          echo "Dispatched site (${target})"
 
   # Dispatched with deploy_tag by the image build once it has published the release; a draft's
   # archive cannot be downloaded. Needs the DEPLOY_APP_* credentials of an app installed on the

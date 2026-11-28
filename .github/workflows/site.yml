@@ -1,87 +1,133 @@
 name: Site
 
+# Two sites. caddyproxy.com is the newest stable tag's docs, deployed through this repository's
+# Pages; dev.caddyproxy.com is main's, pushed to the dev-site repository's gh-pages, since a
+# repository has one Pages site. Release dispatches this on main for every version (a GITHUB_TOKEN
+# release raises no event, and github-pages deploys only from main): `both` for a stable one, `dev`
+# for a prerelease. PRs build and test only. All of controller `src/`: demos reach it.
 on:
-  # Per release, since the docs run the controller's components live. Release dispatches this on
-  # main (a GITHUB_TOKEN release raises no event, and Pages deploys only from main); dispatch by
-  # hand for an urgent docs fix. PRs build and test only. All of controller `src/`: demos reach it.
   pull_request:
     paths:
       - "apps/site/**"
       - "apps/controller/src/**"
       - "apps/controller/messages/**"
       - ".github/workflows/site.yml"
+      - ".github/actions/**"
   workflow_dispatch:
+    inputs:
+      target:
+        description: Which site to deploy. Stable rebuilds the newest stable tag, never main
+        type: choice
+        options: [dev, stable, both]
+        default: dev
 
-# The deploy job asks for Pages' permissions itself, so a PR's run never holds them.
+# The deploy jobs ask for their own permissions, so a PR's run never holds them.
 permissions:
   contents: read
 
 jobs:
-  build:
+  plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      builds: ${{ steps.plan.outputs.builds }}
+      stable: ${{ steps.plan.outputs.stable }}
+      dev: ${{ steps.plan.outputs.dev }}
+    steps:
+      - name: Choose what to build
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          TARGET: ${{ inputs.target }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          builds='[]'
+          add() { builds="$(jq -c --arg c "$1" --arg r "$2" --arg u "$3" '. + [{channel: $c, ref: $r, url: $u}]' <<<"$builds")"; }
+
+          if [ "$EVENT" = pull_request ]; then
+            add preview "" ""
+          else
+            if [ "$TARGET" != dev ]; then
+              # A tag, not main: main may already carry the next prerelease's docs.
+              tag="$(gh api "repos/${REPO}/git/matching-refs/tags/v" --paginate --jq '.[].ref | ltrimstr("refs/tags/")' \
+                | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+              [ -n "$tag" ] || { echo "::error::no stable tag to deploy"; exit 1; }
+              add stable "$tag" https://caddyproxy.com
+            fi
+            if [ "$TARGET" != stable ]; then
+              add dev "$GITHUB_SHA" https://dev.caddyproxy.com
+            fi
+          fi
+
+          {
+            echo "builds=${builds}"
+            echo "stable=$(jq 'any(.channel == "stable")' <<<"$builds")"
+            echo "dev=$(jq 'any(.channel == "dev")' <<<"$builds")"
+          } >> "$GITHUB_OUTPUT"
+          jq -r '.[] | "- \(.channel): \(.ref) \(.url)"' <<<"$builds" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build (${{ matrix.channel }})
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.builds) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.ref }}
 
       - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          # The oven/bun tag in docker/web and docker/agent, so CI tests what the images build with.
-          bun-version: 1.4.5
-
-      # The whole workspace: apps/site has no lockfile of its own.
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
+        uses: ./.github/actions/setup-bun
 
       # Before the build: stale demo data fails here with the field named.
       - name: Unit tests
         run: bun run --filter @cpm/site test
 
+      # Canonical links, the sitemap and robots.txt all follow it; empty means caddyproxy.com.
       - name: Build the site
+        env:
+          SITE_URL: ${{ matrix.url }}
         run: bun run --filter @cpm/site build
 
       # ApexCharts, loaded only by the chart demos, is the largest chunk at ~265 KiB.
       - name: Bundle size budget
         run: bun scripts/check-bundle-budget.ts apps/site/dist/_astro --max-kib=300
 
-      # From apps/site so bunx resolves the pinned CLI, not the latest - see e2e.yml.
-      - name: Resolve the Playwright version
-        id: playwright
-        working-directory: apps/site
-        run: echo "version=$(bunx playwright --version | awk '{ print $2 }')" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
-
       - name: Install Chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        working-directory: apps/site
-        run: bunx playwright install chromium
-
-      # Apt packages outside the cache, so this runs on a hit too; a no-op once present.
-      - name: Install Chromium system dependencies
-        working-directory: apps/site
-        run: bunx playwright install-deps chromium
+        uses: ./.github/actions/playwright-browsers
+        with:
+          working-directory: apps/site
 
       # Every demo on every built page hydrates without an error.
       - name: Demo smoke test
         working-directory: apps/site
         run: bunx playwright test
 
-      - name: Upload the artifact
-        if: github.event_name != 'pull_request'
+      - name: Upload the Pages artifact
+        if: matrix.channel == 'stable'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: apps/site/dist
 
-  deploy:
-    needs: build
-    if: github.event_name != 'pull_request'
+      - name: Upload the dev site
+        if: matrix.channel == 'dev'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-dev
+          path: apps/site/dist
+          retention-days: 1
+          include-hidden-files: true
+
+  deploy-stable:
+    needs: [plan, build]
+    if: needs.plan.outputs.stable == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # `pages` to publish and `id-token` for the deployment's OIDC exchange.
     permissions:
       pages: write
@@ -97,3 +143,50 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # The DEPLOY_APP_* app, installed on dev-site too with contents: write. That repository serves
+  # gh-pages from its Pages settings with dev.caddyproxy.com as the custom domain.
+  deploy-dev:
+    needs: [plan, build]
+    if: needs.plan.outputs.dev == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: dev-pages
+      cancel-in-progress: false
+    environment:
+      name: dev-site
+      url: https://dev.caddyproxy.com
+    steps:
+      - name: Download the dev site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-dev
+          path: site
+
+      - name: Token for the dev-site repository
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.DEPLOY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: dev-site
+
+      # One orphan commit, force-pushed: build output needs no history. A branch-served site reads
+      # its domain from CNAME, and .nojekyll keeps Jekyll off the `_astro` folder.
+      - name: Push to gh-pages
+        working-directory: site
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          DEV_REPO: ${{ github.repository_owner }}/dev-site
+        run: |
+          set -euo pipefail
+          echo dev.caddyproxy.com > CNAME
+          touch .nojekyll
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy ${GITHUB_SHA}" -m "https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${DEV_REPO}.git" gh-pages

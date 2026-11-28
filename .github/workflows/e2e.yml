@@ -45,9 +45,9 @@ jobs:
           fetch-depth: 2
 
       - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        uses: ./.github/actions/setup-bun
         with:
-          bun-version: 1.4.5
+          install: false
 
       - name: Select specs
         id: select
@@ -83,40 +83,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          # The oven/bun tag in docker/web and docker/agent, so CI tests what the images build with.
-          bun-version: 1.4.5
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      # Browsers are pinned per Playwright release, so the version is the key; a restore-keys hit
-      # would leave another release's browsers. Run from apps/controller: from the root, bunx
-      # fetches the latest CLI, whose browsers were never installed.
-      - name: Resolve the Playwright browser cache key
-        id: playwright
-        working-directory: apps/controller
-        run: |
-          echo "version=$(bunx playwright --version | awk '{ print $2 }')" >> "$GITHUB_OUTPUT"
-          echo "browsers=$(echo "$PLAYWRIGHT_BROWSERS" | tr ' ' '-')" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.browsers }}
+        uses: ./.github/actions/setup-bun
 
       - name: Install Playwright browsers
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        working-directory: apps/controller
-        run: bunx playwright install $PLAYWRIGHT_BROWSERS
-
-      # apt packages outside the cache, so this runs on a hit too; a no-op once present.
-      - name: Install Playwright system dependencies
-        working-directory: apps/controller
-        run: bunx playwright install-deps $PLAYWRIGHT_BROWSERS
+        uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: ${{ env.PLAYWRIGHT_BROWSERS }}
+          working-directory: apps/controller
 
       # The default docker driver cannot export build cache, so type=gha in
       # tests/docker-compose.ci.yml needs a real buildx builder to exist first.

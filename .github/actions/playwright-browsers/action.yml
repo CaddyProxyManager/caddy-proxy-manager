@@ -1,0 +1,44 @@
+name: Install Playwright browsers
+description: The browsers the workspace's pinned Playwright expects, cached per release.
+
+inputs:
+  browsers:
+    description: Space-separated browser names
+    default: chromium
+  working-directory:
+    description: A workspace member depending on Playwright; from the root, bunx fetches the latest CLI
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # Browsers are pinned per Playwright release, so the version is the key; a restore-keys hit
+    # would leave another release's browsers.
+    - id: key
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: |
+        echo "version=$(bunx playwright --version | awk '{ print $2 }')" >> "$GITHUB_OUTPUT"
+        echo "browsers=$(echo "$BROWSERS" | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+
+    - id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.key.outputs.version }}-${{ steps.key.outputs.browsers }}
+
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: bunx playwright install $BROWSERS
+
+    # Apt packages outside the cache, so this runs on a hit too; a no-op once present.
+    - shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: bunx playwright install-deps $BROWSERS

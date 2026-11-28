@@ -1,5 +1,5 @@
 // @ts-check
-import { copyFile } from "node:fs/promises";
+import { copyFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import react from "@astrojs/react";
@@ -24,6 +24,29 @@ function sitemapAlias() {
       /** @param {{ dir: URL }} options */
       "astro:build:done": async ({ dir }) => {
         await copyFile(new URL("sitemap-index.xml", dir), new URL("sitemap.xml", dir));
+      },
+    },
+  };
+}
+
+/**
+ * The stable site at caddyproxy.com, or dev.caddyproxy.com from main (site.yml). `||`: CI passes an
+ * unset input as the empty string. Only the stable site is indexed, so search never lands on
+ * unreleased docs.
+ */
+const site = process.env.SITE_URL || "https://caddyproxy.com";
+const indexed = site === "https://caddyproxy.com";
+
+function robots() {
+  return {
+    name: "robots",
+    hooks: {
+      /** @param {{ dir: URL }} options */
+      "astro:build:done": async ({ dir }) => {
+        const body = indexed
+          ? ["User-agent: *", "Allow: /", "", `Sitemap: ${site}/sitemap.xml`, ""].join("\n")
+          : ["User-agent: *", "Disallow: /", ""].join("\n");
+        await writeFile(new URL("robots.txt", dir), body);
       },
     },
   };
@@ -65,16 +88,17 @@ function relativeActionsShim() {
  */
 
 /**
- * At the domain's root, which the docs' `/features/...` links assume. The domain itself is set in
+ * At the domain's root, which the docs' `/features/...` links assume. The stable domain is set in
  * the repository's Pages settings: a site deployed by Actions ignores a CNAME file.
  */
 export default defineConfig({
-  site: "https://caddyproxy.com",
+  site,
   base: "/",
   integrations: [
     react(),
     starlight({
       title: "Caddy Proxy Manager",
+      head: indexed ? [] : [{ tag: "meta", attrs: { name: "robots", content: "noindex" } }],
       description:
         "A web interface for Caddy Server: reverse proxy, WAF, automatic HTTPS, mTLS, forward auth, geo blocking, L4 TCP/UDP proxying, traffic analytics and a GraphQL API.",
       social: [
@@ -163,6 +187,7 @@ export default defineConfig({
       ],
     }),
     sitemapAlias(),
+    robots(),
   ],
 
   vite: {
