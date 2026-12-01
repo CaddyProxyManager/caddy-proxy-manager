@@ -11,9 +11,14 @@ import { type WafEvent, redactStoredWafEvent } from "../models/waf-events";
 import { listProxyHosts } from "../models/proxy-hosts";
 import { type AutonomousSystem, autonomousSystemOf } from "../geoip/lookup";
 import { getWafSettings } from "../settings";
-import { type WafEventExplanation, explainWafEvent, wafEventCurl } from "../waf/event-detail";
+import {
+  type WafEventExplanation,
+  explainWafEvent,
+  suggestedExclusionRules,
+  wafEventCurl,
+} from "../waf/event-detail";
 import { wafEventKeyTs } from "../waf/event-key";
-import { normalizeExclusionPath, PROTECTED_RULE_IDS } from "../waf/exclusions";
+import { normalizeExclusionPath } from "../waf/exclusions";
 import { effectiveTuning } from "../waf/tuning";
 
 export const WAF_EVENT_VERDICTS = ["intended", "false_positive"] as const;
@@ -25,9 +30,12 @@ export type WafEventReview = {
   reviewedAt: string;
 };
 
-/** What "False positive" fills the exclusion form with: this rule, here, for this variable. */
+/** What "False positive" fills the exclusion form with: these rules, here, for this variable. */
 export type SuggestedExclusion = {
+  /** The first of ruleIds, for a client that reads one. */
   ruleId: number;
+  /** Every rule that scored, as one exclusion set. */
+  ruleIds: number[];
   proxyHostId: number | null;
   hostName: string | null;
   path: string | null;
@@ -91,21 +99,18 @@ export async function getWafEventDetail(key: string): Promise<WafEventDetail> {
   const host = hosts.find((candidate) =>
     candidate.domains.some((domain) => domain.toLowerCase() === bareHost),
   );
-  // The rule that matched, not the evaluation that summed it, and the variable it matched in.
-  const culprit =
-    explanation.rules.find((rule) => rule.ruleId !== null && rule.points > 0) ??
-    explanation.rules.find((rule) => rule.ruleId !== null);
-  const ruleId = culprit?.ruleId ?? event.ruleId;
-  const suggestedExclusion =
-    ruleId !== null && !PROTECTED_RULE_IDS.includes(ruleId)
-      ? {
-          ruleId,
-          proxyHostId: host?.id ?? null,
-          hostName: host?.name ?? null,
-          path: pathOf(event.uri),
-          target: culprit?.variable ?? null,
-        }
-      : null;
+  // The rules that matched, not the evaluation that summed them, and the variable they matched in.
+  const suggested = suggestedExclusionRules(explanation, event.ruleId);
+  const suggestedExclusion = suggested
+    ? {
+        ruleId: suggested.ruleIds[0],
+        ruleIds: suggested.ruleIds,
+        proxyHostId: host?.id ?? null,
+        hostName: host?.name ?? null,
+        path: pathOf(event.uri),
+        target: suggested.target,
+      }
+    : null;
 
   return {
     event,

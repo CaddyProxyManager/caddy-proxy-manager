@@ -365,8 +365,14 @@ async function analyticsReport(
   const blockedIps = new Set(blocked.filter((b) => b.kind === "ip").map((b) => b.value));
   const globallyExcluded = new Set(
     exclusions
-      .filter((rule) => rule.proxyHostId === null && !rule.path && !rule.target)
-      .map((rule) => rule.ruleId),
+      .filter(
+        (rule) =>
+          rule.proxyHostId === null &&
+          rule.paths.length === 0 &&
+          !rule.target &&
+          rule.clientIps.length === 0,
+      )
+      .flatMap((rule) => rule.ruleIds),
   );
 
   return {

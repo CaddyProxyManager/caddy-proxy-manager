@@ -239,7 +239,10 @@ export const SEPARATE_DUPLICATES: readonly {
     ],
   },
   { reason: 'composed', keys: ['analytics.top.methods', 'proxyHosts.rateLimitMethods'] },
-  { reason: 'composed', keys: ['analytics.top.paths', 'proxyHosts.rateLimitPaths'] },
+  {
+    reason: 'composed',
+    keys: ['analytics.top.paths', 'proxyHosts.rateLimitPaths', 'waf.exclusionPaths'],
+  },
   { reason: 'composed', keys: ['analytics.top.statusCodes', 'proxyHosts.statusCodes'] },
   { reason: 'composed', keys: ['analytics.topColumn.httpVersions', 'common.version'] },
   {

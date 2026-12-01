@@ -109,10 +109,10 @@ describe('createWafExclusion', () => {
       userId,
     );
     expect(created).toMatchObject({
-      ruleId: 942100,
+      ruleIds: [942100],
       proxyHostId: hostId,
       hostName: 'App',
-      path: '/api/files/*',
+      paths: [{ type: 'prefix', value: '/api/files/' }],
       target: 'ARGS:content',
       reason: 'Rich text editor',
       createdBy: 'Admin',
@@ -125,7 +125,7 @@ describe('createWafExclusion', () => {
       expect.objectContaining({
         entityType: 'waf_exclusion',
         action: 'create',
-        summary: 'Added an exclusion for WAF rule 942100',
+        summary: 'Added an exclusion for WAF rules 942100',
       }),
     );
   });
@@ -149,7 +149,7 @@ describe('createWafExclusion', () => {
       { ruleId: 942100, path: '/api', clientIp: ' 2001:DB8::/32 ' },
       userId,
     );
-    expect(created.clientIp).toBe('2001:db8::/32');
+    expect(created.clientIps).toEqual(['2001:db8::/32']);
     expect(validated.some((config) => config.includes('@ipMatch 2001:db8::/32'))).toBe(true);
     expect(
       await codeOf(
@@ -164,7 +164,7 @@ describe('createWafExclusion', () => {
       { ruleId: 942100, path: '/api', clientIp: '203.0.113.9/32' },
       userId,
     );
-    expect(updated.clientIp).toBe('203.0.113.9');
+    expect(updated.clientIps).toEqual(['203.0.113.9']);
   });
 
   it('stores nothing when Coraza refuses the result', async () => {
@@ -199,11 +199,91 @@ describe('createWafExclusion', () => {
   });
 });
 
+describe('exclusion sets', () => {
+  it('stores several rules, paths and clients as one set, with a uuid', async () => {
+    const created = await createWafExclusion(
+      {
+        ruleIds: '942100, 942200 942100',
+        paths: [
+          { type: 'exact', value: '/a' },
+          { type: 'regex', value: '^/v[0-9]+/' },
+        ],
+        clientIps: '203.0.113.0/24\n10.0.0.1',
+      },
+      userId,
+    );
+    expect(created).toMatchObject({
+      ruleIds: [942100, 942200],
+      paths: [
+        { type: 'exact', value: '/a' },
+        { type: 'regex', value: '^/v[0-9]+/' },
+      ],
+      clientIps: ['203.0.113.0/24', '10.0.0.1'],
+    });
+    expect(created.uuid).toMatch(/^[0-9a-f-]{36}$/);
+    expect(validated.some((config) => config.includes('@ipMatch 203.0.113.0/24,10.0.0.1'))).toBe(
+      true,
+    );
+    // The same set in another order is a duplicate.
+    expect(
+      await codeOf(
+        createWafExclusion(
+          {
+            ruleIds: [942200, 942100],
+            paths: [
+              { type: 'regex', value: '^/v[0-9]+/' },
+              { type: 'exact', value: '/a' },
+            ],
+            clientIps: ['10.0.0.1', '203.0.113.0/24'],
+          },
+          userId,
+        ),
+      ),
+    ).toBe('wafExclusionDuplicate');
+  });
+
+  it('imports a row from a file made before sets as a set of one', async () => {
+    const { IMPORT_CHECKS } = await import('../../../src/lib/config-transfer/checks');
+    const check = IMPORT_CHECKS.waf_exclusions;
+    const row = check(
+      { ruleId: 942100, path: '/api/*', clientIp: '10.0.0.0/8', target: null, reason: 'x' },
+      { globalWaf: null },
+    );
+    expect(row).toEqual({
+      ruleIds: '[942100]',
+      paths: JSON.stringify([{ type: 'prefix', value: '/api/' }]),
+      clientIps: '["10.0.0.0/8"]',
+      target: null,
+      reason: 'x',
+    });
+    expect(() =>
+      check(
+        { ruleIds: '[942100]', paths: '[{"type":"regex","value":"a b"}]', clientIps: '[]' },
+        { globalWaf: null },
+      ),
+    ).toThrow();
+  });
+
+  it('refuses a set without rules or with a pattern RE2 cannot take', async () => {
+    expect(await codeOf(createWafExclusion({ ruleIds: [] }, userId))).toBe(
+      'wafExclusionRuleIdsRequired',
+    );
+    expect(
+      await codeOf(
+        createWafExclusion(
+          { ruleIds: [942100], paths: [{ type: 'regex', value: '(?=x)' }] },
+          userId,
+        ),
+      ),
+    ).toBe('wafExclusionPathRegexInvalid');
+  });
+});
+
 describe('updateWafExclusion and deleteWafExclusion', () => {
   it('changes the scope, and restores it when Caddy refuses', async () => {
     const created = await createWafExclusion({ ruleId: 942100 }, userId);
     await updateWafExclusion(created.id, { ruleId: 942100, path: '/upload' }, userId);
-    expect((await listWafExclusions())[0]?.path).toBe('/upload');
+    expect((await listWafExclusions())[0]?.paths).toEqual([{ type: 'exact', value: '/upload' }]);
 
     applyCaddyConfig.mockImplementationOnce(async () => {
       throw new CaddyApplyError('refused', 'CADDY_REJECTED');
@@ -211,7 +291,7 @@ describe('updateWafExclusion and deleteWafExclusion', () => {
     expect(
       await codeOf(updateWafExclusion(created.id, { ruleId: 942100, path: '/other' }, userId)),
     ).toBe('wafExclusionRejected');
-    expect((await listWafExclusions())[0]?.path).toBe('/upload');
+    expect((await listWafExclusions())[0]?.paths).toEqual([{ type: 'exact', value: '/upload' }]);
   });
 
   it('removes one, and puts it back when Caddy refuses', async () => {
@@ -250,15 +330,13 @@ describe('migrateLegacyWafSuppressions', () => {
       }),
     });
 
-    expect(await migrateLegacyWafSuppressions()).toBe(3);
+    expect(await migrateLegacyWafSuppressions()).toBe(2);
 
     const rules = await listWafExclusionRules();
-    expect(
-      rules.map(({ ruleId, proxyHostId, path, target }) => ({ ruleId, proxyHostId, path, target })),
-    ).toEqual([
-      { ruleId: 942100, proxyHostId: null, path: null, target: null },
-      { ruleId: 920350, proxyHostId: null, path: null, target: null },
-      { ruleId: 941100, proxyHostId: hostId, path: null, target: null },
+    // One set per list, so the global list stays one row.
+    expect(rules.map(({ id: _id, ...rule }) => rule)).toEqual([
+      { ruleIds: [942100, 920350], proxyHostId: null, paths: [], target: null, clientIps: [] },
+      { ruleIds: [941100], proxyHostId: hostId, paths: [], target: null, clientIps: [] },
     ]);
     expect((await getWafSettings())?.excluded_rule_ids).toBeUndefined();
     const [host] = await ctx.db.select().from(proxyHosts);
@@ -307,7 +385,7 @@ describe('migrateLegacyWafSuppressions', () => {
   it('lists the built-in dashboard exclusion ahead of the stored ones', async () => {
     const { listWafExclusionsWithBuiltIn } = await import('../../../src/lib/models/waf-exclusions');
     const rows = await listWafExclusionsWithBuiltIn();
-    expect(rows[0]).toMatchObject({ ruleId: 920420, proxyHostId: -1, mandatory: true });
+    expect(rows[0]).toMatchObject({ ruleIds: [920420], proxyHostId: -1, mandatory: true });
     expect((await listWafExclusions()).length).toBe(0);
   });
 });

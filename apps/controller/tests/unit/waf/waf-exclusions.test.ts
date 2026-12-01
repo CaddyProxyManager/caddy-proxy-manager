@@ -9,9 +9,13 @@ import {
   exclusionDirectives,
   exclusionsFor,
   normalizeExclusionClientIp,
+  normalizeExclusionClientIps,
   normalizeExclusionPath,
+  normalizeExclusionPaths,
+  normalizeExclusionRegex,
   normalizeExclusionTarget,
   validateExclusionRuleId,
+  validateExclusionRuleIds,
 } from '@/src/lib/waf/exclusions';
 import { buildWafHandler } from '@/src/lib/waf/caddy';
 import type { WafSettings } from '@/src/lib/settings';
@@ -25,13 +29,30 @@ function code(fn: () => unknown): string | null {
   }
 }
 
-const rule = (overrides: Partial<WafExclusionRule>): WafExclusionRule => ({
+/** A set of one; `ruleId`, `path` (a trailing `*` a prefix) and `clientIp` are shorthand for it. */
+const rule = ({
+  ruleId = 942100,
+  path,
+  clientIp,
+  ...overrides
+}: Partial<WafExclusionRule> & {
+  ruleId?: number;
+  path?: string;
+  clientIp?: string;
+}): WafExclusionRule => ({
   id: 1,
-  ruleId: 942100,
+  ruleIds: [ruleId],
   proxyHostId: null,
-  path: null,
+  paths:
+    path === undefined
+      ? []
+      : [
+          path.endsWith('*')
+            ? { type: 'prefix', value: path.slice(0, -1) }
+            : { type: 'exact', value: path },
+        ],
   target: null,
-  clientIp: null,
+  clientIps: clientIp === undefined ? [] : [clientIp],
   ...overrides,
 });
 
@@ -239,6 +260,147 @@ describe('exclusionDirectives', () => {
   });
 });
 
+describe('exclusion sets', () => {
+  const id = WAF_EXCLUSION_RULE_ID_BASE + 1;
+
+  it('removes every rule of an unscoped set at load time', () => {
+    expect(exclusionDirectives([rule({ ruleIds: [942100, 942200] })])).toEqual({
+      removeIds: [942100, 942200],
+      rules: [],
+    });
+  });
+
+  it('writes one rule per set with a ctl for each of its rule ids', () => {
+    expect(
+      exclusionDirectives([rule({ ruleIds: [942100, 942200], target: 'ARGS:q' })]).rules,
+    ).toEqual([
+      `SecAction "id:${id},phase:1,pass,t:none,nolog,ctl:ruleRemoveTargetById=942100;ARGS:q,ctl:ruleRemoveTargetById=942200;ARGS:q"`,
+    ]);
+  });
+
+  it('matches any of several paths with one escaped alternation', () => {
+    const { rules } = exclusionDirectives([
+      rule({
+        paths: [
+          { type: 'exact', value: '/a.php' },
+          { type: 'prefix', value: '/api/' },
+          { type: 'regex', value: '^/v[0-9]+/upload$' },
+        ],
+      }),
+    ]);
+    expect(rules).toEqual([
+      `SecRule REQUEST_FILENAME "@rx ^/a\\.php$|^/api/|(?:^/v[0-9]+/upload$)" "id:${id},phase:1,pass,t:none,t:normalisePath,nolog,ctl:ruleRemoveById=942100"`,
+    ]);
+  });
+
+  it('uses a lone regex as it is', () => {
+    expect(
+      exclusionDirectives([rule({ paths: [{ type: 'regex', value: '\\.json$' }] })]).rules[0],
+    ).toContain('"@rx \\.json$"');
+  });
+
+  it('matches any of several clients in one ipMatch', () => {
+    expect(
+      exclusionDirectives([rule({ clientIps: ['203.0.113.0/24', '2001:db8::1'] })]).rules,
+    ).toEqual([
+      `SecRule REMOTE_ADDR "@ipMatch 203.0.113.0/24,2001:db8::1" "id:${id},phase:1,pass,t:none,nolog,ctl:ruleRemoveById=942100"`,
+    ]);
+  });
+
+  it('skips a stored set whose regex would leave the quoted operator', () => {
+    for (const value of ['a"b', 'a b', 'x\\', '%{tx.0}', '(?=a)']) {
+      expect(exclusionDirectives([rule({ paths: [{ type: 'regex', value }] })]).rules).toEqual([]);
+    }
+  });
+
+  it('skips a stored set with no rule ids', () => {
+    expect(exclusionDirectives([rule({ ruleIds: [] })])).toEqual({ removeIds: [], rules: [] });
+  });
+});
+
+describe('exclusion set inputs', () => {
+  it('reads rule ids from a list or pasted text, deduplicated', () => {
+    expect(validateExclusionRuleIds('942100, 942200\n942100;932130')).toEqual([
+      942100, 942200, 932130,
+    ]);
+    expect(validateExclusionRuleIds([942100, '920350'])).toEqual([942100, 920350]);
+  });
+
+  it('needs at least one rule id and refuses a protected one among them', () => {
+    expect(code(() => validateExclusionRuleIds(' '))).toBe('wafExclusionRuleIdsRequired');
+    expect(code(() => validateExclusionRuleIds([]))).toBe('wafExclusionRuleIdsRequired');
+    expect(code(() => validateExclusionRuleIds('942100 949110'))).toBe('wafExclusionRuleProtected');
+    expect(code(() => validateExclusionRuleIds('942100 abc'))).toBe('wafExclusionRuleIdInvalid');
+  });
+
+  it('types paths, reading a trailing * as a prefix and dropping blanks and repeats', () => {
+    expect(
+      normalizeExclusionPaths([
+        '/api/*',
+        { type: 'exact', value: '/a//b' },
+        { type: 'prefix', value: '/files/*' },
+        { type: 'regex', value: ' ^/x$ ' },
+        { type: 'exact', value: '  ' },
+        '/a/b',
+      ]),
+    ).toEqual([
+      { type: 'prefix', value: '/api/' },
+      { type: 'exact', value: '/a/b' },
+      { type: 'prefix', value: '/files/' },
+      { type: 'regex', value: '^/x$' },
+    ]);
+  });
+
+  it('refuses a pattern RE2 or the operator cannot take', () => {
+    for (const value of ['(', 'a b', 'a"b', 'a\\', '(?=x)', '(?<!x)', '(a)\\1', '%{x}']) {
+      expect(code(() => normalizeExclusionRegex(value))).toBe('wafExclusionPathRegexInvalid');
+    }
+    expect(normalizeExclusionRegex('^/a\\\\$')).toBe('^/a\\\\$');
+  });
+
+  it('refuses escapes JavaScript compiles and RE2 does not', () => {
+    for (const value of ['^/\\u0041', '\\cA', '(?<n>a)\\k<n>']) {
+      expect(code(() => normalizeExclusionRegex(value))).toBe('wafExclusionPathRegexInvalid');
+    }
+  });
+
+  it("accepts RE2's inline flags, which JavaScript has no syntax for", () => {
+    expect(normalizeExclusionRegex('(?i)^/api/')).toBe('(?i)^/api/');
+    expect(normalizeExclusionRegex('^/(?i:admin)/')).toBe('^/(?i:admin)/');
+    expect(normalizeExclusionRegex('(?s-i:a.b)')).toBe('(?s-i:a.b)');
+  });
+
+  it('refuses a list far over its limit before checking any entry', () => {
+    const ids = Array.from({ length: 401 }, () => 'not-a-rule');
+    expect(code(() => validateExclusionRuleIds(ids))).toBe('wafExclusionTooMany');
+    expect(code(() => normalizeExclusionClientIps(Array(201).fill('nope')))).toBe(
+      'wafExclusionTooMany',
+    );
+    expect(code(() => normalizeExclusionPaths(Array(81).fill({ type: 'regex', value: '(' })))).toBe(
+      'wafExclusionTooMany',
+    );
+    // Repeats within the margin still collapse to what fits.
+    expect(validateExclusionRuleIds(Array(400).fill(942100))).toEqual([942100]);
+  });
+
+  it('refuses an unknown path type', () => {
+    expect(code(() => normalizeExclusionPaths([{ type: 'glob', value: '/x' }]))).toBe(
+      'wafExclusionPathInvalid',
+    );
+  });
+
+  it('reads client addresses from a list or one per line, deduplicated', () => {
+    expect(normalizeExclusionClientIps('203.0.113.7\n10.0.0.0/8, 203.0.113.7')).toEqual([
+      '203.0.113.7',
+      '10.0.0.0/8',
+    ]);
+    expect(normalizeExclusionClientIps(null)).toEqual([]);
+    expect(code(() => normalizeExclusionClientIps(['1.2.3.4', 'nope']))).toBe(
+      'wafExclusionClientIpInvalid',
+    );
+  });
+});
+
 describe('buildWafHandler with exclusions', () => {
   const base: WafSettings = {
     enabled: true,
@@ -269,19 +431,13 @@ describe('buildWafHandler with exclusions', () => {
 });
 
 describe('dashboard exclusions', () => {
-  const stored = (id: number, proxyHostId: number | null): WafExclusionRule => ({
-    id,
-    ruleId: 942100,
-    proxyHostId,
-    path: null,
-    target: null,
-    clientIp: null,
-  });
+  const stored = (id: number, proxyHostId: number | null): WafExclusionRule =>
+    rule({ id, proxyHostId });
 
   it('always carry 920420, even when it overrides the global WAF', () => {
     for (const overrides of [false, true]) {
       const rules = dashboardExclusions([], overrides);
-      expect(rules.map((rule) => rule.ruleId)).toEqual([920420]);
+      expect(rules.flatMap((rule) => rule.ruleIds)).toEqual([920420]);
       expect(exclusionDirectives(rules).removeIds).toEqual([920420]);
     }
   });

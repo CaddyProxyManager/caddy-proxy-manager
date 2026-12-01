@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { explainWafEvent, splitMatchedData, wafEventCurl } from '@/src/lib/waf/event-detail';
+import {
+  explainWafEvent,
+  splitMatchedData,
+  suggestedExclusionRules,
+  wafEventCurl,
+} from '@/src/lib/waf/event-detail';
 import { wafEventKey, wafEventKeyTs } from '@/src/lib/waf/event-key';
 
 const SQLI =
@@ -69,6 +74,103 @@ describe('explainWafEvent', () => {
   it('copes with a record that is missing or not JSON', () => {
     expect(explainWafEvent(null, { threshold: 5, blocked: true }).rules).toEqual([]);
     expect(explainWafEvent('not json', { threshold: 5, blocked: false }).totalScore).toBe(0);
+  });
+});
+
+describe('a request that trips several rules at once', () => {
+  const SQLI_UNION =
+    '[id "942190"] [msg "Detects MSSQL code execution and information gathering attempts"] ' +
+    '[data "Matched Data: union select found within ARGS:id: 1 union select"] [severity "critical"]';
+  const SQLI_ID =
+    '[id "942100"] [msg "SQL Injection Attack Detected via libinjection"] ' +
+    '[data "Matched Data: 1U found within ARGS:id: 1 union select"] [severity "critical"]';
+  const NOTICE =
+    '[id "920273"] [msg "Invalid character in request (outside of very strict set)"] ' +
+    '[data "Matched Data: 1 union select found within ARGS:id: 1 union select"] [severity "notice"]';
+  const SCANNER =
+    '[id "913100"] [msg "Found User-Agent associated with security scanner"] ' +
+    '[data "Matched Data: sqlmap found within REQUEST_HEADERS:User-Agent: sqlmap/1.7"] ' +
+    '[severity "critical"]';
+  const evaluation = (score: number) =>
+    `[id "949110"] [msg "Inbound Anomaly Score Exceeded (Total Score: ${score})"] [severity "emergency"]`;
+
+  it('lists every rule in the order Coraza logged them, the evaluation left out', () => {
+    const result = explainWafEvent(record([SQLI_ID, SQLI_UNION, NOTICE, evaluation(12)]), {
+      threshold: 5,
+      blocked: true,
+    });
+    expect(result.rules.map((rule) => [rule.ruleId, rule.points])).toEqual([
+      [942100, 5],
+      [942190, 5],
+      [920273, 2],
+    ]);
+    expect(result).toMatchObject({ totalScore: 12, scoreReported: true, decidingRuleId: 949110 });
+  });
+
+  it('sums every rule when the evaluation was not logged, and a lone rule under it passes', () => {
+    expect(
+      explainWafEvent(record([SQLI_ID, SQLI_UNION, NOTICE]), { threshold: 5, blocked: true })
+        .totalScore,
+    ).toBe(12);
+    const detected = explainWafEvent(record([NOTICE]), { threshold: 5, blocked: false });
+    expect(detected).toMatchObject({ totalScore: 2, decidingRuleId: null });
+  });
+
+  it('keeps each match of the same rule, as Coraza logs one per variable', () => {
+    const second = SQLI_ID.replace('ARGS:id', 'ARGS:sort');
+    const result = explainWafEvent(record([SQLI_ID, second, evaluation(10)]), {
+      threshold: 5,
+      blocked: true,
+    });
+    expect(result.rules.map((rule) => rule.variable)).toEqual(['ARGS:id', 'ARGS:sort']);
+  });
+
+  it('suggests one set of every scoring rule, keeping a variable they all matched in', () => {
+    const explanation = explainWafEvent(record([SQLI_ID, SQLI_UNION, NOTICE, evaluation(12)]), {
+      threshold: 5,
+      blocked: true,
+    });
+    expect(suggestedExclusionRules(explanation, 942100)).toEqual({
+      ruleIds: [942100, 942190, 920273],
+      target: 'ARGS:id',
+    });
+  });
+
+  it('drops the variable when the rules matched in different ones, and names a rule once', () => {
+    const explanation = explainWafEvent(
+      record([SQLI_ID, SCANNER, SQLI_ID.replace('ARGS:id', 'ARGS:sort'), evaluation(15)]),
+      { threshold: 5, blocked: true },
+    );
+    expect(suggestedExclusionRules(explanation, 942100)).toEqual({
+      ruleIds: [942100, 913100],
+      target: null,
+    });
+  });
+
+  it('leaves out rules that did not score while others did', () => {
+    const unscored =
+      '[id "9002"] [msg "Logged only"] [data "Matched Data: x found within ARGS:x: x"]';
+    const explanation = explainWafEvent(record([unscored, SQLI_ID, evaluation(5)]), {
+      threshold: 5,
+      blocked: true,
+    });
+    expect(suggestedExclusionRules(explanation, 9002)).toEqual({
+      ruleIds: [942100],
+      target: 'ARGS:id',
+    });
+  });
+
+  it('never suggests a protected rule, falling back to the event rule or nothing', () => {
+    const onlyEvaluation = explainWafEvent(record([evaluation(5)]), {
+      threshold: 5,
+      blocked: true,
+    });
+    expect(suggestedExclusionRules(onlyEvaluation, 930130)).toEqual({
+      ruleIds: [930130],
+      target: null,
+    });
+    expect(suggestedExclusionRules(onlyEvaluation, 949110)).toBeNull();
+    expect(suggestedExclusionRules(onlyEvaluation, null)).toBeNull();
   });
 });
 

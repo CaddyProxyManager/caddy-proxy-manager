@@ -423,11 +423,11 @@ export default function SecurityClient({
               label={tWaf("exclusionNew")}
               onClick={() =>
                 setExclusion({
-                  ruleId: row.ruleId,
+                  ruleIds: [row.ruleId],
                   proxyHostId: null,
-                  path: "",
+                  paths: [],
                   target: "",
-                  clientIp: "",
+                  clientIps: [],
                   reason: "",
                 })
               }

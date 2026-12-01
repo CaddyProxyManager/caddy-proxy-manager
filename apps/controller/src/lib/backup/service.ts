@@ -3,6 +3,7 @@
  * default, gone ones drop); a newer one is refused, since this build would drop columns it needs.
  */
 import { legacyRoleMappings } from "../roles/mappings";
+import { upgradeLegacyExclusionRow } from "../waf/exclusions";
 import { mkdir, writeFile } from "node:fs/promises";
 import { isNewer } from "../runtime/updates";
 import { join } from "node:path";
@@ -180,7 +181,8 @@ export async function restoreBackup(
       table,
       rows: await Promise.all(
         rows.map(async (raw) => {
-          const row = await importRow(table.name, raw);
+          let row = await importRow(table.name, raw);
+          if (table.name === "waf_exclusions") row = upgradeLegacyExclusionRow(row);
           for (const column of orphaned.get(table.name) ?? []) row[column] = null;
           const kept: Record<string, unknown> = {};
           for (const [column, value] of Object.entries(row)) {

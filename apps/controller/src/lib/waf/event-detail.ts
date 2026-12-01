@@ -3,6 +3,7 @@
  * score they reached. Client safe; it reads only the redacted record.
  */
 
+import { PROTECTED_RULE_IDS } from "./exclusions";
 import { SEVERITY_POINTS } from "./tuning";
 
 export type WafMatchedRule = {
@@ -162,6 +163,34 @@ export function explainWafEvent(
     scoreReported: reported !== null,
     threshold: options.threshold,
     decidingRuleId: deciding,
+  };
+}
+
+/**
+ * The rules an exclusion must cover for this request to have passed: every one that scored, since
+ * dropping one leaves the others' points, or the matched ones when none scored. The variable is
+ * kept only when all of them matched in the same one; a set skips one variable for all its rules.
+ */
+export function suggestedExclusionRules(
+  explanation: WafEventExplanation,
+  fallbackRuleId: number | null,
+): { ruleIds: number[]; target: string | null } | null {
+  const excludable = explanation.rules.filter(
+    (rule): rule is WafMatchedRule & { ruleId: number } =>
+      rule.ruleId !== null && !PROTECTED_RULE_IDS.includes(rule.ruleId),
+  );
+  const scoring = excludable.filter((rule) => rule.points > 0);
+  const chosen = scoring.length > 0 ? scoring : excludable;
+  if (chosen.length === 0) {
+    return fallbackRuleId !== null && !PROTECTED_RULE_IDS.includes(fallbackRuleId)
+      ? { ruleIds: [fallbackRuleId], target: null }
+      : null;
+  }
+  const variables = new Set(chosen.map((rule) => rule.variable));
+  const [only] = variables;
+  return {
+    ruleIds: [...new Set(chosen.map((rule) => rule.ruleId))],
+    target: variables.size === 1 ? (only ?? null) : null,
   };
 }
 

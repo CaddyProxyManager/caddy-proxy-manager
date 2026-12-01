@@ -316,6 +316,7 @@ describe('WAF event detail', () => {
     });
     expect(detail.suggestedExclusion).toEqual({
       ruleId: 942100,
+      ruleIds: [942100],
       proxyHostId: hostId,
       hostName: 'App',
       path: '/search',

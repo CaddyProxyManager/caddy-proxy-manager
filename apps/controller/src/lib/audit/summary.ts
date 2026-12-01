@@ -171,6 +171,25 @@ export const AUDIT_SUMMARY_PATTERNS: readonly AuditSummaryPattern[] = [
   {
     entityType: "waf_exclusion",
     action: "create",
+    message: "wafExclusionSetCreated",
+    pattern: /^Added an exclusion for WAF rules (?<rules>.+)$/,
+  },
+  {
+    entityType: "waf_exclusion",
+    action: "update",
+    message: "wafExclusionSetUpdated",
+    pattern: /^Changed the exclusion for WAF rules (?<rules>.+)$/,
+  },
+  {
+    entityType: "waf_exclusion",
+    action: "delete",
+    message: "wafExclusionSetDeleted",
+    pattern: /^Removed the exclusion for WAF rules (?<rules>.+)$/,
+  },
+  // Before exclusions were sets.
+  {
+    entityType: "waf_exclusion",
+    action: "create",
     message: "wafExclusionCreated",
     pattern: /^Added an exclusion for WAF rule (?<rule>\S+)$/,
   },

@@ -685,7 +685,7 @@ export const CHANGE_KIND_DEFINITIONS = {
     target: async (p: { input: WafExclusionInput }) => ({
       type: "wafExclusion",
       id: null,
-      name: String(p.input.ruleId),
+      name: [p.input.ruleIds ?? p.input.ruleId ?? []].flat().join(", "),
     }),
     state: async () => null,
     preview: async (p) => fields(diffAuditRecords(null, { ...p.input })),
@@ -886,19 +886,30 @@ async function requireExclusion(id: number) {
 }
 
 function exclusionRecord(row: NonNullable<Awaited<ReturnType<typeof exclusionRow>>>) {
+  const list = (text: string) => {
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      return [];
+    }
+  };
   return {
-    ruleId: row.ruleId,
+    ruleIds: list(row.ruleIds),
     proxyHostId: row.proxyHostId,
-    path: row.path,
+    paths: list(row.paths),
     target: row.target,
-    clientIp: row.clientIp,
+    clientIps: list(row.clientIps),
     reason: row.reason,
   } as Record<string, unknown>;
 }
 
 async function exclusionTarget(id: number): Promise<Target> {
   const row = await exclusionRow(id);
-  return { type: "wafExclusion", id, name: row ? String(row.ruleId) : null };
+  return {
+    type: "wafExclusion",
+    id,
+    name: row ? (JSON.parse(row.ruleIds) as number[]).join(", ") : null,
+  };
 }
 
 async function requirePlugin(id: number) {

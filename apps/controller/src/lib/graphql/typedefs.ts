@@ -832,19 +832,39 @@ export const typeDefs = /* GraphQL */ `
     total: Int!
   }
 
-  """A WAF rule switched off globally or on one host, optionally under a path, for one variable or for one client range."""
+  """How an exclusion path is compared with the decoded, normalised request path."""
+  enum WafExclusionPathType {
+    exact
+    prefix
+    """An RE2 regular expression; anchor it with ^ and $ to match the whole path."""
+    regex
+  }
+
+  type WafExclusionPath {
+    type: WafExclusionPathType!
+    value: String!
+  }
+
+  input WafExclusionPathInput {
+    type: WafExclusionPathType!
+    value: String!
+  }
+
+  """WAF rules switched off together, globally or on one host, optionally under some paths, for one variable or for some client ranges."""
   type WafExclusion {
     id: Int!
-    ruleId: Int!
+    """Names the exclusion in the dashboard's URL."""
+    uuid: String!
+    ruleIds: [Int!]!
     """Null applies to every host."""
     proxyHostId: Int
     hostName: String
-    """Decoded and normalised; a trailing * covers everything below it."""
-    path: String
-    """A variable the rule then skips, such as ARGS:content."""
+    """Any one matching is enough; empty applies to every path."""
+    paths: [WafExclusionPath!]!
+    """A variable the rules then skip, such as ARGS:content."""
     target: String
-    """An IPv4 or IPv6 address or CIDR range the client address must be in."""
-    clientIp: String
+    """IPv4 or IPv6 addresses or CIDR ranges, one of which the client address must be in; empty is every client."""
+    clientIps: [String!]!
     reason: String!
     createdBy: String
     createdAt: DateTime!
@@ -852,12 +872,18 @@ export const typeDefs = /* GraphQL */ `
   }
 
   input WafExclusionInput {
-    ruleId: Int!
+    ruleIds: [Int!]
     proxyHostId: Int
-    path: String
+    paths: [WafExclusionPathInput!]
     target: String
-    clientIp: String
+    clientIps: [String!]
     reason: String
+    """Deprecated: one rule id; use ruleIds."""
+    ruleId: Int
+    """Deprecated: one path, a trailing * a prefix; use paths."""
+    path: String
+    """Deprecated: one client range; use clientIps."""
+    clientIp: String
   }
 
   """A block of SecLang directives a host, the dashboard or the global WAF can select."""
@@ -986,7 +1012,10 @@ export const typeDefs = /* GraphQL */ `
   }
 
   type SuggestedWafExclusion {
+    """The first of ruleIds."""
     ruleId: Int!
+    """Every rule that scored, as one exclusion set."""
+    ruleIds: [Int!]!
     proxyHostId: Int
     hostName: String
     path: String

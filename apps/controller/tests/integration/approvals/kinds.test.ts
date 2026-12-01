@@ -87,7 +87,7 @@ async function fixtures(): Promise<Fixtures> {
     .returning();
   const [exclusion] = await ctx.db
     .insert(schema.wafExclusions)
-    .values({ ruleId: 942100, reason: 'search box', createdAt: now, updatedAt: now })
+    .values({ ruleIds: '[942100]', reason: 'search box', createdAt: now, updatedAt: now })
     .returning();
   const [plugin] = await ctx.db
     .insert(schema.crsPlugins)

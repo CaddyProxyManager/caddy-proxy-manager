@@ -62,17 +62,65 @@ const splitNames = (value: unknown) =>
       ]
     : [];
 
+const jsonOf = (value: unknown) => (typeof value === 'string' ? JSON.parse(value) : value);
+
 /**
  * Columns a migration moved into another table, each checked where it went instead of where it
- * was: a table with rows only because of the move is expected to have them.
+ * was: a table with rows only because of the move is expected to have them. `produces` names new
+ * columns of the same table the check covers, which then need no default.
  */
 const MOVED_COLUMNS: Array<{
   table: string;
   columns: string[];
   into: string;
+  produces?: string[];
   why: string;
   check: (before: Tables, after: Tables) => string[];
 }> = [
+  {
+    table: 'waf_exclusions',
+    columns: ['ruleId', 'path', 'clientIp'],
+    into: 'waf_exclusions',
+    produces: ['uuid', 'ruleIds', 'paths', 'clientIps'],
+    why: 'exclusion sets: each single value became a list of one, a trailing * a prefix path',
+    check: (before, after) => {
+      const failures: string[] = [];
+      const uuids = new Set<unknown>();
+      for (const old of before.waf_exclusions ?? []) {
+        const row = (after.waf_exclusions ?? []).find((candidate) => candidate.id === old.id);
+        if (!row) {
+          failures.push(`${old.id}: gone`);
+          continue;
+        }
+        const path = typeof old.path === 'string' && old.path ? old.path : null;
+        const wanted = {
+          ruleIds: [old.ruleId],
+          paths: path
+            ? [
+                path.endsWith('*')
+                  ? { type: 'prefix', value: path.slice(0, -1) }
+                  : { type: 'exact', value: path },
+              ]
+            : [],
+          clientIps: old.clientIp ? [old.clientIp] : [],
+        };
+        const got = {
+          ruleIds: jsonOf(row.ruleIds),
+          paths: jsonOf(row.paths),
+          clientIps: jsonOf(row.clientIps),
+        };
+        if (JSON.stringify(got) !== JSON.stringify(wanted)) {
+          failures.push(`${old.id}: ${JSON.stringify(wanted)} became ${JSON.stringify(got)}`);
+        }
+        if (typeof row.uuid !== 'string' || !/^[0-9a-f-]{36}$/.test(row.uuid)) {
+          failures.push(`${old.id}: uuid ${JSON.stringify(row.uuid)}`);
+        }
+        uuids.add(row.uuid);
+      }
+      if (uuids.size !== (before.waf_exclusions ?? []).length) failures.push('uuids repeat');
+      return failures;
+    },
+  },
   {
     table: 'oauth_providers',
     columns: ['adminGroup', 'operatorGroup', 'userGroup', 'viewerGroup'],
@@ -183,6 +231,21 @@ const VOLATILE_ROWS: Array<{ table: string; matches: (row: Row) => boolean; why:
 const isVolatile = (table: string, row: Row) =>
   VOLATILE_ROWS.some((entry) => entry.table === table && entry.matches(row));
 
+/**
+ * Columns a migration fills with a fresh random value, which a backup from before it cannot
+ * carry: the migrated database and the restored one each mint their own. Only their presence
+ * is compared.
+ */
+const MINTED_COLUMNS: Record<string, string[]> = { waf_exclusions: ['uuid'] };
+
+const withoutMinted = (table: string, row: Row): Row => {
+  const minted = MINTED_COLUMNS[table];
+  if (!minted) return row;
+  const copy = { ...row };
+  for (const column of minted) copy[column] = copy[column] ? '<minted>' : copy[column];
+  return copy;
+};
+
 type Failure = string;
 
 function compareTables(before: Tables, after: Tables, failures: Failure[]): string[] {
@@ -213,7 +276,11 @@ function compareTables(before: Tables, after: Tables, failures: Failure[]): stri
       }
       for (const column of Object.keys(next)) if (!(column in row)) added.add(column);
     });
+    const produced = new Set(
+      MOVED_COLUMNS.filter((move) => move.table === table).flatMap((move) => move.produces ?? []),
+    );
     for (const column of added) {
+      if (produced.has(column)) continue;
       const expected = NEW_COLUMN_DEFAULTS[table];
       if (!expected || !(column in expected)) {
         failures.push(`${table}.${column} is new and has no documented default here`);
@@ -430,6 +497,7 @@ async function runDialect(dialect: 'postgres' | 'sqlite'): Promise<Failure[]> {
       const sorted = (rows: Row[] = []) =>
         rows
           .filter((row) => !isVolatile(table, row))
+          .map((row) => withoutMinted(table, row))
           .sort((a, b) => rowKey(a).localeCompare(rowKey(b)));
       const diff = jsonDiff(sorted(upgradedPayload[table]), sorted(restoredPayload[table]));
       for (const line of diff) failures.push(`restored ${table}: ${line.slice(0, 300)}`);

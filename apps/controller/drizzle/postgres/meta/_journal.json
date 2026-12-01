@@ -358,6 +358,13 @@
       "when": 1793410800000,
       "tag": "0050_waf_exclusion_client_ip",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1793414400000,
+      "tag": "0051_waf_exclusion_sets",
+      "breakpoints": true
     }
   ]
 }

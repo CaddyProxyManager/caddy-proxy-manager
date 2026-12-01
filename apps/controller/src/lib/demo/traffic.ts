@@ -68,23 +68,275 @@ const PATHS = [
   "/health",
 ];
 
-const PROBE_PATHS = [
-  "/wp-login.php",
-  "/.env",
-  "/admin/config.php",
-  "/../../etc/passwd",
-  "/search?q=' OR 1=1--",
-  "/?id=<script>alert(1)</script>",
+/** One CRS rule an attack trips: id, message, severity, file, the variable and what it matched. */
+type DemoRuleMatch = readonly [number, string, string, string, string, string];
+
+/**
+ * Probes as the CRS sees them: most trip several rules at once, which is what the event detail,
+ * the score and a suggested exclusion set are for. The last is a real user's rich-text save.
+ */
+const ATTACKS: readonly {
+  method: string;
+  uri: string;
+  agent: string;
+  rules: readonly DemoRuleMatch[];
+}[] = [
+  {
+    method: "GET",
+    uri: "/search?q=1' UNION SELECT username,password FROM users--",
+    agent: "sqlmap/1.7.2#stable (https://sqlmap.org)",
+    rules: [
+      [
+        942100,
+        "SQL Injection Attack Detected via libinjection",
+        "CRITICAL",
+        "942-APPLICATION-ATTACK-SQLI",
+        "ARGS:q",
+        "1'U",
+      ],
+      [
+        942190,
+        "Detects MSSQL code execution and information gathering attempts",
+        "CRITICAL",
+        "942-APPLICATION-ATTACK-SQLI",
+        "ARGS:q",
+        "UNION SELECT",
+      ],
+      [
+        942260,
+        "Detects basic SQL authentication bypass attempts 2/3",
+        "CRITICAL",
+        "942-APPLICATION-ATTACK-SQLI",
+        "ARGS:q",
+        "' UNION SELECT username,",
+      ],
+      [
+        913100,
+        "Found User-Agent associated with security scanner",
+        "CRITICAL",
+        "913-SCANNER-DETECTION",
+        "REQUEST_HEADERS:User-Agent",
+        "sqlmap",
+      ],
+    ],
+  },
+  {
+    method: "GET",
+    uri: "/?id=<script>alert(1)</script>",
+    agent: "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0",
+    rules: [
+      [
+        941100,
+        "XSS Attack Detected via libinjection",
+        "CRITICAL",
+        "941-APPLICATION-ATTACK-XSS",
+        "ARGS:id",
+        "XSS data found",
+      ],
+      [
+        941110,
+        "XSS Filter - Category 1: Script Tag Vector",
+        "CRITICAL",
+        "941-APPLICATION-ATTACK-XSS",
+        "ARGS:id",
+        "<script>",
+      ],
+      [
+        941160,
+        "NoScript XSS InjectionChecker: HTML Injection",
+        "CRITICAL",
+        "941-APPLICATION-ATTACK-XSS",
+        "ARGS:id",
+        "<script",
+      ],
+    ],
+  },
+  {
+    method: "GET",
+    uri: "/../../etc/passwd",
+    agent: "curl/8.5.0",
+    rules: [
+      [
+        930100,
+        "Path Traversal Attack (/../) or (/.../)",
+        "CRITICAL",
+        "930-APPLICATION-ATTACK-LFI",
+        "REQUEST_URI_RAW",
+        "/../",
+      ],
+      [
+        930110,
+        "Path Traversal Attack (/../) or (/.../)",
+        "CRITICAL",
+        "930-APPLICATION-ATTACK-LFI",
+        "REQUEST_URI",
+        "/../",
+      ],
+      [
+        930120,
+        "OS File Access Attempt",
+        "CRITICAL",
+        "930-APPLICATION-ATTACK-LFI",
+        "REQUEST_FILENAME",
+        "etc/passwd",
+      ],
+      [
+        932160,
+        "Remote Command Execution: Unix Shell Code Found",
+        "CRITICAL",
+        "932-APPLICATION-ATTACK-RCE",
+        "REQUEST_FILENAME",
+        "etc/passwd",
+      ],
+    ],
+  },
+  {
+    method: "GET",
+    uri: "/index.php?cmd=;cat%20/etc/passwd",
+    agent: "python-requests/2.32.3",
+    rules: [
+      [
+        932100,
+        "Remote Command Execution: Unix Command Injection",
+        "CRITICAL",
+        "932-APPLICATION-ATTACK-RCE",
+        "ARGS:cmd",
+        ";cat /etc/passwd",
+      ],
+      [
+        930120,
+        "OS File Access Attempt",
+        "CRITICAL",
+        "930-APPLICATION-ATTACK-LFI",
+        "ARGS:cmd",
+        "etc/passwd",
+      ],
+      [
+        932160,
+        "Remote Command Execution: Unix Shell Code Found",
+        "CRITICAL",
+        "932-APPLICATION-ATTACK-RCE",
+        "ARGS:cmd",
+        "etc/passwd",
+      ],
+    ],
+  },
+  {
+    method: "GET",
+    uri: "/.env",
+    agent: "Mozilla/5.0 zgrab/0.x",
+    rules: [
+      [
+        930130,
+        "Restricted File Access Attempt",
+        "CRITICAL",
+        "930-APPLICATION-ATTACK-LFI",
+        "REQUEST_FILENAME",
+        "/.env",
+      ],
+      [
+        913100,
+        "Found User-Agent associated with security scanner",
+        "CRITICAL",
+        "913-SCANNER-DETECTION",
+        "REQUEST_HEADERS:User-Agent",
+        "zgrab",
+      ],
+    ],
+  },
+  {
+    method: "GET",
+    uri: "/wp-login.php",
+    agent: "Mozilla/5.0 zgrab/0.x",
+    rules: [
+      [
+        920350,
+        "Host header is a numeric IP address",
+        "WARNING",
+        "920-PROTOCOL-ENFORCEMENT",
+        "REQUEST_HEADERS:Host",
+        "203.0.113.10",
+      ],
+    ],
+  },
+  {
+    method: "POST",
+    uri: "/api/posts",
+    agent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15",
+    rules: [
+      [
+        941100,
+        "XSS Attack Detected via libinjection",
+        "CRITICAL",
+        "941-APPLICATION-ATTACK-XSS",
+        "ARGS_POST:content",
+        "<iframe src=https://video.example.com/embed/1>",
+      ],
+      [
+        941160,
+        "NoScript XSS InjectionChecker: HTML Injection",
+        "CRITICAL",
+        "941-APPLICATION-ATTACK-XSS",
+        "ARGS_POST:content",
+        "<iframe",
+      ],
+    ],
+  },
 ];
 
-const WAF_RULES = [
-  [942100, "SQL Injection Attack Detected via libinjection", "CRITICAL"],
-  [941100, "XSS Attack Detected via libinjection", "CRITICAL"],
-  [930110, "Path Traversal Attack (/../)", "ERROR"],
-  [930130, "Restricted File Access Attempt", "ERROR"],
-  [913100, "Found User-Agent associated with security scanner", "WARNING"],
-  [920350, "Host header is a numeric IP address", "WARNING"],
-] as const;
+/** The CRS's anomaly points per severity, and the default inbound threshold. */
+const DEMO_POINTS: Record<string, number> = { CRITICAL: 5, ERROR: 4, WARNING: 3, NOTICE: 2 };
+const DEMO_THRESHOLD = 5;
+
+function attackScore(attack: (typeof ATTACKS)[number]): number {
+  return attack.rules.reduce((sum, rule) => sum + (DEMO_POINTS[rule[2]] ?? 0), 0);
+}
+
+/** A Coraza audit record as the agent stores it: one message per rule, the evaluation last. */
+function demoAuditRecord(
+  attack: (typeof ATTACKS)[number],
+  host: string,
+  ip: string,
+  ts: number,
+  blocked: boolean,
+  score: number,
+): string {
+  const id = `demo${ts.toString(36)}${Math.floor(Math.random() * 1e9).toString(36)}`;
+  const messages = attack.rules.map(
+    ([ruleId, msg, severity, file, variable, matched]) =>
+      `[client "${ip}"] Coraza: Warning. ${msg} [file "@owasp_crs/REQUEST-${file}.conf"] ` +
+      `[line "1"] [id "${ruleId}"] [msg "${msg}"] ` +
+      `[data "Matched Data: ${matched} found within ${variable}: ${matched}"] ` +
+      `[severity "${severity}"] [tag "paranoia-level/1"] [unique_id "${id}"]`,
+  );
+  if (score >= DEMO_THRESHOLD) {
+    messages.push(
+      `[client "${ip}"] Coraza: ${blocked ? "Access denied (phase 2)" : "Warning"}. Inbound Anomaly ` +
+        `Score Exceeded (Total Score: ${score}) [file "@owasp_crs/REQUEST-949-BLOCKING-EVALUATION.conf"] ` +
+        `[line "1"] [id "949110"] [msg "Inbound Anomaly Score Exceeded (Total Score: ${score})"] ` +
+        `[severity "CRITICAL"] [unique_id "${id}"]`,
+    );
+  }
+  return JSON.stringify({
+    transaction: {
+      id,
+      timestamp: new Date(ts * 1000).toISOString(),
+      unix_timestamp: ts * 1e9,
+      client_ip: ip,
+      client_port: 40_000 + Math.floor(Math.random() * 20_000),
+      host_port: 443,
+      server_id: host,
+      is_interrupted: blocked,
+      request: {
+        method: attack.method,
+        uri: attack.uri,
+        protocol: "HTTP/1.1",
+        headers: { host: [host], "user-agent": [attack.agent] },
+      },
+    },
+    messages: messages.map((error_message) => ({ error_message })),
+  });
+}
 
 const ATTACKER_COUNTRIES = ["CN", "RU", "US", "NL", "VN", "BR"] as const;
 
@@ -260,10 +512,13 @@ export function generateTraffic(
       const host = weighted(hostEntries);
       const ip = pick(ATTACKER_IPS);
       const country = pick(ATTACKER_COUNTRIES);
-      const uri = pick(PROBE_PATHS);
-      const [ruleId, message, severity] = pick(WAF_RULES);
-      const blocked = Math.random() < 0.85;
-      const [asn, asnOrg] = pick(HOSTING_NETWORKS);
+      const attack = pick(ATTACKS);
+      const { uri, method } = attack;
+      const [ruleId, message, severity] = attack.rules[0];
+      const score = attackScore(attack);
+      // Over the threshold blocks, but for the odd host left in detection mode.
+      const blocked = score >= DEMO_THRESHOLD && Math.random() < 0.9;
+      const [asn, asnOrg] = method === "POST" ? pick(NETWORKS) : pick(HOSTING_NETWORKS);
       waf.push({
         ts,
         host,
@@ -272,9 +527,9 @@ export function generateTraffic(
         rule_id: ruleId,
         rule_message: message,
         severity,
-        raw_data: null,
+        raw_data: demoAuditRecord(attack, host, ip, ts, blocked, score),
         blocked,
-        method: "GET",
+        method,
         uri,
       });
       traffic.push({
@@ -282,12 +537,12 @@ export function generateTraffic(
         client_ip: ip,
         country_code: country,
         host,
-        method: "GET",
+        method,
         uri,
-        status: blocked ? 403 : 404,
+        status: blocked ? 403 : method === "POST" ? 201 : 404,
         proto: "HTTP/1.1",
         bytes_sent: 0,
-        user_agent: "Mozilla/5.0 zgrab/0.x",
+        user_agent: attack.agent,
         is_blocked: blocked,
         duration_ms: Math.floor(1 + Math.random() * 6),
         outcome: blocked ? "waf" : "served",

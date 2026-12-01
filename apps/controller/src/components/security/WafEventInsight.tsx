@@ -248,11 +248,18 @@ export function WafEventInsight({
             isDisabled={pending}
             onClick={() =>
               setExclusion({
-                ruleId: suggestedExclusion.ruleId,
+                ruleIds: suggestedExclusion.ruleIds,
                 proxyHostId: suggestedExclusion.proxyHostId,
-                path: suggestedExclusion.path ?? "",
+                // Already normalised, so not decoded a second time.
+                paths: suggestedExclusion.path
+                  ? [
+                      suggestedExclusion.path.endsWith("*")
+                        ? { type: "prefix", value: suggestedExclusion.path.slice(0, -1) }
+                        : { type: "exact", value: suggestedExclusion.path },
+                    ]
+                  : [],
                 target: suggestedExclusion.target ?? "",
-                clientIp: "",
+                clientIps: [],
                 reason: "",
               })
             }

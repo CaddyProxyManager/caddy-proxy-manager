@@ -75,34 +75,65 @@ afterEach(() => {
 describe('WAF exclusions', () => {
   it('creates, lists, updates and deletes one', async () => {
     const created = await ok<{
-      createWafExclusion: { id: number; path: string; clientIp: string };
+      createWafExclusion: {
+        id: number;
+        uuid: string;
+        ruleIds: number[];
+        paths: { type: string; value: string }[];
+        clientIps: string[];
+      };
     }>(
-      `mutation($input: WafExclusionInput!) { createWafExclusion(input: $input) { id path clientIp } }`,
+      `mutation($input: WafExclusionInput!) { createWafExclusion(input: $input) { id uuid ruleIds paths { type value } clientIps } }`,
       {
-        input: { ruleId: 942100, path: '/upload/', clientIp: '198.51.100.0/24', reason: 'editor' },
+        input: {
+          ruleIds: [942100, 942200],
+          paths: [
+            { type: 'prefix', value: '/upload/' },
+            { type: 'regex', value: '^/api/v[0-9]+/' },
+          ],
+          clientIps: ['198.51.100.0/24', '2001:db8::1'],
+          reason: 'editor',
+        },
       },
     );
     expect(created.createWafExclusion).toMatchObject({
-      path: '/upload/',
-      clientIp: '198.51.100.0/24',
+      ruleIds: [942100, 942200],
+      paths: [
+        { type: 'prefix', value: '/upload/' },
+        { type: 'regex', value: '^/api/v[0-9]+/' },
+      ],
+      clientIps: ['198.51.100.0/24', '2001:db8::1'],
     });
+    expect(created.createWafExclusion.uuid).toBeTruthy();
 
-    const listed = await ok<{ wafExclusions: { ruleId: number; reason: string }[] }>(
-      '{ wafExclusions { ruleId reason } }',
+    const listed = await ok<{ wafExclusions: { ruleIds: number[]; reason: string }[] }>(
+      '{ wafExclusions { ruleIds reason } }',
     );
-    expect(listed.wafExclusions).toEqual([{ ruleId: 942100, reason: 'editor' }]);
+    expect(listed.wafExclusions).toEqual([{ ruleIds: [942100, 942200], reason: 'editor' }]);
 
     await ok(
       `mutation($id: Int!, $input: WafExclusionInput!) { updateWafExclusion(id: $id, input: $input) { id } }`,
-      { id: created.createWafExclusion.id, input: { ruleId: 942100, target: 'ARGS:body' } },
+      { id: created.createWafExclusion.id, input: { ruleIds: [942100], target: 'ARGS:body' } },
     );
     const [stored] = await ctx.db.select().from(db.wafExclusions);
-    expect(stored).toMatchObject({ path: null, target: 'ARGS:body' });
+    expect(stored).toMatchObject({ ruleIds: '[942100]', paths: '[]', target: 'ARGS:body' });
 
     await ok(`mutation($id: Int!) { deleteWafExclusion(id: $id) }`, {
       id: created.createWafExclusion.id,
     });
     expect(await ctx.db.select().from(db.wafExclusions)).toEqual([]);
+  });
+
+  it('still takes the single values an exclusion had before sets', async () => {
+    const created = await ok<{
+      createWafExclusion: { ruleIds: number[]; paths: { type: string; value: string }[] };
+    }>(
+      `mutation { createWafExclusion(input: { ruleId: 942100, path: "/upload/*", clientIp: "10.0.0.1" }) { ruleIds paths { type value } } }`,
+    );
+    expect(created.createWafExclusion).toEqual({
+      ruleIds: [942100],
+      paths: [{ type: 'prefix', value: '/upload/' }],
+    });
   });
 
   it("answers the model's refusal of a protected rule", async () => {

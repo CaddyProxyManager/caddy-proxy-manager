@@ -17,11 +17,12 @@ import { normalizeImportedProxyHost } from "../models/proxy-hosts";
 import type { WafSettings } from "../settings";
 import {
   ExclusionInputError,
-  checkStoredExclusionPath,
-  normalizeExclusionClientIp,
+  checkStoredExclusionPaths,
+  normalizeExclusionClientIps,
   normalizeExclusionReason,
   normalizeExclusionTarget,
-  validateExclusionRuleId,
+  upgradeLegacyExclusionRow,
+  validateExclusionRuleIds,
 } from "../waf/exclusions";
 import type { Row } from "./spec";
 
@@ -29,6 +30,16 @@ type CheckContext = { globalWaf: WafSettings | null };
 type RowCheck = (row: Row, context: CheckContext) => Row;
 
 const text = (value: unknown) => (typeof value === "string" ? value : "");
+
+/** A stored JSON list column; anything else is refused by the check reading it. */
+function jsonList(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
 
 /** Exclusion helpers throw their own error type; the plan reads DomainErrors. */
 function exclusionChecked<T>(check: () => T): T {
@@ -94,13 +105,17 @@ export const IMPORT_CHECKS: Readonly<Record<string, RowCheck>> = {
     }
     return { ...row, value: normalizeBlockedValue(row.kind, text(row.value)) };
   },
-  waf_exclusions: (row) =>
-    exclusionChecked(() => ({
-      ...row,
-      ruleId: validateExclusionRuleId(row.ruleId),
-      path: checkStoredExclusionPath(row.path == null ? null : text(row.path)),
-      target: normalizeExclusionTarget(row.target ?? null),
-      clientIp: normalizeExclusionClientIp(row.clientIp ?? null),
-      reason: normalizeExclusionReason(row.reason),
-    })),
+  waf_exclusions: (raw) =>
+    exclusionChecked(() => {
+      // A file from before sets carries one rule id, path and client per row.
+      const row = upgradeLegacyExclusionRow(raw);
+      return {
+        ...row,
+        ruleIds: JSON.stringify(validateExclusionRuleIds(jsonList(row.ruleIds))),
+        paths: JSON.stringify(checkStoredExclusionPaths(jsonList(row.paths))),
+        target: normalizeExclusionTarget(row.target ?? null),
+        clientIps: JSON.stringify(normalizeExclusionClientIps(jsonList(row.clientIps))),
+        reason: normalizeExclusionReason(row.reason),
+      };
+    }),
 };

@@ -20,11 +20,19 @@ const nextConfig = {
       approvals: ["requests", "policy"],
     };
     // Before the file system, or the [tab] route beside each page would answer first.
+    // A tab's own item, such as one WAF exclusion's editor, is the same page too.
+    const items = { waf: ["exclusions"] };
     return {
-      beforeFiles: Object.entries(tabs).map(([page, names]) => ({
-        source: `/${page}/:tab(${names.join("|")})`,
-        destination: `/${page}`,
-      })),
+      beforeFiles: [
+        ...Object.entries(tabs).map(([page, names]) => ({
+          source: `/${page}/:tab(${names.join("|")})`,
+          destination: `/${page}`,
+        })),
+        ...Object.entries(items).map(([page, names]) => ({
+          source: `/${page}/:tab(${names.join("|")})/:item`,
+          destination: `/${page}`,
+        })),
+      ],
     };
   },
   // Metadata in <head> for every request: otherwise vinext streams it into a hidden <div> where

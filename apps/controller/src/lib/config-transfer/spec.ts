@@ -178,16 +178,7 @@ export function naturalKey(table: string, row: Row, ref: RefKey): string | null 
       return text(row.fingerprintSha256) || null;
     case "waf_exclusions": {
       const host = row.proxyHostId == null ? "*" : ref("proxy_hosts", row.proxyHostId);
-      return host === null
-        ? null
-        : // A client range is appended only when set, so keys from before it still match.
-          [
-            text(row.ruleId),
-            host,
-            text(row.path),
-            text(row.target),
-            ...(row.clientIp ? [text(row.clientIp)] : []),
-          ].join("|");
+      return host === null ? null : exclusionKey(row, host);
     }
     case "blocked_sources":
       return `${text(row.kind)}|${text(row.value)}`;
@@ -196,6 +187,43 @@ export function naturalKey(table: string, row: Row, ref: RefKey): string | null 
     default:
       return text(row.name) || null;
   }
+}
+
+function listOf(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value;
+  if (typeof value !== "string") return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Order-free, and the same for a row from before sets, which held one of each. */
+function exclusionKey(row: Row, host: string): string {
+  const legacy = row.ruleIds === undefined;
+  const ruleIds = legacy ? [row.ruleId] : listOf(row.ruleIds);
+  const paths = legacy
+    ? row.path
+      ? [
+          text(row.path).endsWith("*")
+            ? `prefix:${text(row.path).slice(0, -1)}`
+            : `exact:${text(row.path)}`,
+        ]
+      : []
+    : listOf(row.paths).map((path) => {
+        const { type, value } = (path ?? {}) as { type?: unknown; value?: unknown };
+        return `${text(type)}:${text(value)}`;
+      });
+  const clientIps = legacy ? (row.clientIp ? [text(row.clientIp)] : []) : listOf(row.clientIps);
+  return [
+    ruleIds.map(String).sort().join(","),
+    host,
+    paths.sort().join(","),
+    text(row.target),
+    clientIps.map(String).sort().join(","),
+  ].join("|");
 }
 
 /** What the preview calls a row. */

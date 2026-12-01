@@ -136,7 +136,7 @@ export default async function WafPage({ searchParams }: PageProps) {
     .map((host) => host.id);
 
   const ruleMessages = await getWafRuleMessages([
-    ...new Set(exclusions.map((exclusion) => exclusion.ruleId)),
+    ...new Set(exclusions.flatMap((exclusion) => exclusion.ruleIds)),
   ]);
 
   return (

@@ -63,21 +63,31 @@ request past the rules. Once the connection is upgraded, the messages on it are 
 
 ## Exclusions
 
-Real applications trip generic rules. An exclusion switches one rule off, as narrowly as you
-like:
+Real applications trip generic rules. An exclusion is a set: the rules it switches off, and where,
+as narrowly as you like. Every condition you fill in must hold, and within a list any one entry
+is enough.
 
+- **Rule IDs** - one or more, separated by commas, spaces or new lines.
 - **Applies to** every host, or one. A host that overrides the global WAF takes only its own.
-- **Path**, optional - only requests to this path. End it with `*` for everything below it. The
-  path is decoded and its `.`, `..` and repeated slashes resolved before it is stored, and the
-  request path is normalised the same way before it is compared, so `/api/../admin` is never
-  taken for `/api/`.
-- **Variable**, optional - such as `ARGS:content` or `REQUEST_COOKIES:session`. The rule keeps
-  checking everything else in the request and only skips this one.
-- **Reason** - why it misfires there. The author and time are recorded with it.
+- **Paths**, optional - only requests to one of them. Each path is **Exact**, **Starts with**
+  or **Regex**. An exact or prefix path is decoded and its `.`, `..` and repeated slashes resolved
+  before it is stored, and the request path is normalised the same way before it is compared, so
+  `/api/../admin` is never taken for `/api/`. A regex is an [RE2](https://github.com/google/re2/wiki/Syntax)
+  pattern matched against that same normalised path, unanchored unless you add `^` and `$`; it
+  cannot hold spaces (use `\s`), quotes, lookarounds or backreferences.
+- **Variable**, optional - the part of the request the rules skip, such as `ARGS:content` or
+  `REQUEST_COOKIES:session`. Pick the collection from the list, which says what each one holds,
+  and name one member of it if you like. The rules keep checking everything else. A WAF event
+  shows the variable a rule matched in, which is the one to pick.
+- **Client IPs or subnets**, optional - only requests from one of these IPv4 or IPv6 addresses
+  or CIDR ranges, one per line. They are compared with the address the connection comes from.
+- **Reason** - why they misfire there. The author and time are recorded with it.
 
-**WAF → Exclusions** lists them, with an **Add** button. The quicker way is from an
-event: **False positive** fills the form with the narrowest exclusion that would have let it
-through - that rule, on that host, for that path and the variable it matched in.
+**WAF → Exclusions** lists them, with an **Add** button. Click a row to edit it; the editor has
+its own address, `/waf/exclusions/<id>`, to link to. **Delete** at the end of the row removes it.
+The quicker way is from an event: **False positive** fills the form with the narrowest exclusion
+that would have let it through - every rule that scored, on that host, for that path, and the
+variable they matched in when they all matched in the same one.
 
 Rules 949110, 949111, 959100 and 959101 cannot be excluded: they are where the CRS compares the
 anomaly score with the threshold, and excluding one would switch its blocking off altogether.

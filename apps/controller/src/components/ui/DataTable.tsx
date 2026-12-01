@@ -101,6 +101,8 @@ type DataTableProps<T> = {
    * else on the row does the same.
    */
   onRowClick?: (row: T) => void;
+  /** Off when a cell already holds a link that opens the row, so the trailing control is not doubled. */
+  hasOpenButton?: boolean;
   /**
    * A click on the row's background opens this page. Give the row a link of its own too (its
    * name, say): a row click is unreachable from the keyboard.
@@ -223,6 +225,7 @@ export function DataTable<T>({
   emptyHeadingLevel = 2,
   loading = false,
   onRowClick,
+  hasOpenButton = true,
   rowHref,
   rowStatus,
   pagination,
@@ -358,7 +361,7 @@ export function DataTable<T>({
       : (row: TableRow) => row[col.id] as ReactNode,
   }));
 
-  if (onRowClick) {
+  if (onRowClick && hasOpenButton) {
     // A focusable control: a bare row click is unreachable from the keyboard.
     tableColumns.push({
       key: "__open",

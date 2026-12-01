@@ -108,7 +108,7 @@ async function seedSource() {
   await db.insert(schema.groupGrants).values({ groupId: 10, proxyHostId: 8, createdAt: NOW });
   await db
     .insert(schema.wafExclusions)
-    .values({ ruleId: 942100, proxyHostId: 8, reason: 'fp', ...at });
+    .values({ ruleIds: '[942100]', proxyHostId: 8, reason: 'fp', ...at });
   await db.insert(schema.blockedSources).values({ kind: 'country', value: 'KP', createdAt: NOW });
   await db.insert(schema.settings).values([
     {
@@ -289,7 +289,7 @@ describe('config import', () => {
     const [grant] = await db.select().from(schema.groupGrants);
     expect(grant).toMatchObject({ groupId: group.id, proxyHostId: app.id });
     const [exclusion] = await db.select().from(schema.wafExclusions);
-    expect(exclusion).toMatchObject({ ruleId: 942100, proxyHostId: app.id });
+    expect(exclusion).toMatchObject({ ruleIds: '[942100]', proxyHostId: app.id });
 
     const settings = new Map(
       (await db.select().from(schema.settings)).map((s) => [s.key, s.value]),
@@ -521,8 +521,8 @@ async function seedInvalidSource() {
     },
   ]);
   await db.insert(schema.wafExclusions).values({
-    ruleId: 942100,
-    path: '/x" "id:1,phase:1,deny',
+    ruleIds: '[942100]',
+    paths: JSON.stringify([{ type: 'exact', value: '/x" "id:1,phase:1,deny' }]),
     reason: '',
     ...at,
   });

@@ -156,6 +156,44 @@ describe('demo analytics in SQLite', () => {
     expect(typeof events[0]!.blocked).toBe('boolean');
   });
 
+  it('stores WAF events that tripped several rules, each explained as the agent would', async () => {
+    const { explainWafEvent, suggestedExclusionRules } = await import(
+      '../../../src/lib/waf/event-detail'
+    );
+    const stored = await client.queryWafEvents(waf.length, 0, undefined, FROM, NOW + 1);
+    expect(stored).toHaveLength(waf.length);
+    const explained = stored.map((event) => ({
+      event,
+      explanation: explainWafEvent(event.rawData, {
+        threshold: 5,
+        blocked: event.blocked,
+        rule: { ruleId: event.ruleId, message: event.ruleMessage, severity: event.severity },
+      }),
+    }));
+    for (const { event, explanation } of explained) {
+      // The row names the first rule of the record, as the agent's parser does.
+      expect(explanation.rules[0]?.ruleId).toBe(event.ruleId);
+      expect(explanation.rules.every((rule) => rule.variable !== null)).toBe(true);
+      if (event.blocked) {
+        expect(explanation.decidingRuleId).toBe(949110);
+        expect(explanation.totalScore).toBeGreaterThanOrEqual(5);
+      }
+    }
+    const several = explained.filter(({ explanation }) => explanation.rules.length > 1);
+    expect(several.length).toBeGreaterThan(waf.length / 2);
+    expect(
+      several.some(
+        ({ explanation }) =>
+          (suggestedExclusionRules(explanation, null)?.ruleIds.length ?? 0) > 1 &&
+          suggestedExclusionRules(explanation, null)?.target !== null,
+      ),
+    ).toBe(true);
+    // Below the threshold: detected, never blocked, with no evaluation to name.
+    expect(
+      explained.some(({ event, explanation }) => !event.blocked && explanation.totalScore < 5),
+    ).toBe(true);
+  });
+
   it('answers the WAF log structured filters', async () => {
     const sample = waf[0]!;
     const bareHost = (host: string) => host.replace(/:\d+$/, '');

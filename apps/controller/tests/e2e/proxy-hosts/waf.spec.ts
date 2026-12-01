@@ -143,23 +143,42 @@ test.describe('WAF', () => {
     await expect(page.getByRole('spinbutton', { name: 'Inbound anomaly threshold' })).toBeVisible();
   });
 
-  test('WAF exclusions tab adds and removes a scoped exclusion', async ({ page }) => {
+  test('WAF exclusions tab adds, edits by its own URL and deletes an exclusion set', async ({
+    page,
+  }) => {
     await page.goto('/waf');
     await waitForHydration(page);
     await page.getByRole('button', { name: /exclusions/i }).click();
     await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page).toHaveURL(/\/waf\/exclusions\/new$/);
 
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Rule ID').fill('920350');
-    await dialog.getByLabel('Path').fill('/e2e-upload');
+    await dialog.getByLabel('Rule IDs').fill('920350, 942100');
+    await dialog.getByRole('button', { name: 'Add path' }).click();
+    await dialog.getByLabel('Path or pattern').fill('/e2e-upload');
+    await dialog.getByLabel('Client IPs or subnets').fill('203.0.113.7\n10.0.0.0/8');
     await dialog.getByLabel('Reason').fill('e2e');
     await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 
     const row = page.getByRole('row').filter({ hasText: '/e2e-upload' });
     await expect(row).toBeVisible();
-    await row.getByRole('button', { name: /actions for the exclusion/i }).click();
-    await page.getByRole('menuitem', { name: 'Remove', exact: true }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove exclusion' }).click();
+    await expect(row).toContainText('920350, 942100');
+    await expect(page).toHaveURL(/\/waf\/exclusions$/);
+
+    // A click on the row opens the editor at the exclusion's own address, which a reload keeps.
+    await row.getByText('From 203.0.113.7, 10.0.0.0/8').click();
+    await expect(page).toHaveURL(/\/waf\/exclusions\/[0-9a-f-]{36}$/);
+    await page.reload();
+    await waitForHydration(page);
+    await expect(page.getByRole('dialog').getByLabel('Rule IDs')).toHaveValue('920350, 942100');
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page).toHaveURL(/\/waf\/exclusions$/);
+
+    await row.getByRole('button', { name: 'Delete', exact: true }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Delete', exact: true })
+      .click();
     await expect(row).toHaveCount(0);
   });
 });

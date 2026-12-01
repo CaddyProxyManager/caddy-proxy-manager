@@ -598,22 +598,24 @@ export const crsPlugins = sqliteTable(
   }),
 );
 
-/** A WAF rule switched off globally or on one host, optionally under a path or for one variable. */
+/** WAF rules switched off together, globally or on one host, optionally under paths or for one variable. */
 export const wafExclusions = sqliteTable(
   "waf_exclusions",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
-    ruleId: integer("ruleId").notNull(),
+    uuid: text("uuid").$defaultFn(() => uuidv7()),
+    /** JSON array of rule ids, at least one. */
+    ruleIds: text("ruleIds").notNull().default("[]"),
     /** Null is every host. */
     proxyHostId: integer("proxyHostId").references(() => proxyHosts.id, { onDelete: "cascade" }),
     /** The dashboard host, which has no `proxy_hosts` row for proxyHostId to name. */
     dashboard: integer("dashboard", { mode: "boolean" }).notNull().default(false),
-    /** Decoded and normalised; a trailing `*` is a prefix. */
-    path: text("path"),
-    /** A rule target such as `ARGS:content`, which the rule then skips. */
+    /** JSON array of `{ type: exact | prefix | regex, value }`; empty is every path. */
+    paths: text("paths").notNull().default("[]"),
+    /** A rule target such as `ARGS:content`, which the rules then skip. */
     target: text("target"),
-    /** An address or CIDR range REMOTE_ADDR must match; null is every client. */
-    clientIp: text("clientIp"),
+    /** JSON array of addresses or CIDR ranges REMOTE_ADDR must match one of; empty is every client. */
+    clientIps: text("clientIps").notNull().default("[]"),
     reason: text("reason").notNull().default(""),
     createdBy: integer("createdBy").references(() => users.id, { onDelete: "set null" }),
     createdAt: text("createdAt").notNull(),
@@ -621,6 +623,7 @@ export const wafExclusions = sqliteTable(
   },
   (table) => ({
     hostIdx: index("waf_exclusions_host_idx").on(table.proxyHostId),
+    uuidUnique: uniqueIndex("waf_exclusions_uuid_unique").on(table.uuid),
   }),
 );
 

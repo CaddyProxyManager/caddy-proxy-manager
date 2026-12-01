@@ -325,6 +325,33 @@ await createOAuthProvider({
   syncGroups: true,
 });
 
+// Written straight to the table: the model would ask a Caddy to validate first. Each column only
+// where this version has it, so the shape a later migration reshapes is the one it wrote.
+if (schema.wafExclusions) {
+  const columns = schema.wafExclusions as Record<string, unknown>;
+  const [firstHost] = await rawQuery(client, 'SELECT id FROM proxy_hosts ORDER BY id LIMIT 1');
+  const exclusion = (values: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.entries({
+        reason: '',
+        createdBy: actor,
+        createdAt: now,
+        updatedAt: now,
+        ...values,
+      }).filter(([column]) => column in columns),
+    );
+  await db.insert(schema.wafExclusions).values([
+    exclusion({ ruleId: 942100 }),
+    exclusion({
+      ruleId: 941100,
+      proxyHostId: Number(firstHost.id),
+      path: '/api/*',
+      target: 'ARGS:q',
+    }),
+    exclusion({ ruleId: 920350, dashboard: true, path: '/upload', clientIp: '10.0.0.0/8' }),
+  ]);
+}
+
 await createAuditEvent({
   userId: actor,
   action: 'update',

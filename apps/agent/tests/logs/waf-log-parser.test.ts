@@ -92,6 +92,38 @@ describe("rule attribution from the audit entry itself", () => {
   it("returns null when the entry has no messages", () => {
     expect(ruleInfoFromAuditEntry({})).toBeNull();
   });
+
+  it("makes one event of a request that tripped several rules, keeping every message", () => {
+    const sqli = CRS_XSS.replace('[id "941100"]', '[id "942100"]').replace(
+      '[msg "XSS Attack Detected"]',
+      '[msg "SQL Injection Attack Detected via libinjection"]',
+    );
+    const notice = CRS_XSS.replace('[id "941100"]', '[id "920273"]')
+      .replace('[msg "XSS Attack Detected"]', '[msg "Invalid character in request"]')
+      .replace('[severity "CRITICAL"]', '[severity "NOTICE"]');
+    const row = parseLine(
+      auditLine({
+        interrupted: true,
+        messages: [
+          { error_message: CRS_XSS },
+          { error_message: sqli },
+          { error_message: notice },
+          { error_message: CRS_ANOMALY },
+        ],
+      }),
+      new Map(),
+    );
+
+    // The row names the first attack rule; the explanation reads the rest from raw_data.
+    expect(row).toMatchObject({ rule_id: 941100, severity: "CRITICAL", blocked: true });
+    const stored = JSON.parse(row?.raw_data ?? "{}") as { messages?: { error_message?: string }[] };
+    expect(stored.messages?.map((m) => extractBracketField(m.error_message ?? "", "id"))).toEqual([
+      "941100",
+      "942100",
+      "920273",
+      "949110",
+    ]);
+  });
 });
 
 describe("extractBracketField", () => {

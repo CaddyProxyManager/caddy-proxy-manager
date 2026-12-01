@@ -1,5 +1,5 @@
 /**
- * Scoped WAF exclusions. A change is compiled by Coraza on an agent before it is stored, and
+ * Scoped WAF exclusion sets. A change is compiled by Coraza on an agent before it is stored, and
  * undone again when Caddy refuses the config it produces.
  */
 
@@ -15,16 +15,19 @@ import {
   DASHBOARD_EXCLUSION_HOST_ID,
   DASHBOARD_MANDATORY_EXCLUSIONS,
   ExclusionInputError,
+  type WafExclusionPath,
   type WafExclusionRule,
-  normalizeExclusionClientIp,
-  normalizeExclusionPath,
+  normalizeExclusionClientIps,
+  normalizeExclusionPaths,
   normalizeExclusionReason,
   normalizeExclusionTarget,
-  validateExclusionRuleId,
+  validateExclusionRuleIds,
 } from "../waf/exclusions";
 import { assertWafLoads, wafCandidatesForExclusions } from "../waf/dry-run";
 
 export type WafExclusion = WafExclusionRule & {
+  /** For the edit URL; the serial id stays the key. */
+  uuid: string;
   /** Null for a global exclusion. */
   hostName: string | null;
   /** Built in: shown, never stored or removable. */
@@ -35,25 +38,43 @@ export type WafExclusion = WafExclusionRule & {
   updatedAt: string;
 };
 
+/**
+ * Lists take an array or pasted text. `ruleId`, `path` and `clientIp` are the single values an
+ * exclusion held before sets, still read so an older API client keeps working.
+ */
 export type WafExclusionInput = {
-  ruleId: number | string;
+  ruleIds?: ReadonlyArray<number | string> | string | null;
   proxyHostId?: number | null;
-  path?: string | null;
+  paths?: ReadonlyArray<string | WafExclusionPath> | null;
   target?: string | null;
-  clientIp?: string | null;
+  clientIps?: readonly string[] | string | null;
   reason?: string | null;
+  ruleId?: number | string | null;
+  path?: string | null;
+  clientIp?: string | null;
 };
 
 type Row = typeof wafExclusions.$inferSelect;
 
+function jsonList(text: string | null | undefined): unknown[] {
+  if (!text) return [];
+  try {
+    const value = JSON.parse(text);
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
+/** As stored: not re-validated here, since the config build checks every row again. */
 function toRule(row: Row): WafExclusionRule {
   return {
     id: row.id,
-    ruleId: row.ruleId,
+    ruleIds: jsonList(row.ruleIds) as number[],
     proxyHostId: row.dashboard ? DASHBOARD_EXCLUSION_HOST_ID : (row.proxyHostId ?? null),
-    path: row.path ?? null,
+    paths: jsonList(row.paths) as WafExclusionPath[],
     target: row.target ?? null,
-    clientIp: row.clientIp ?? null,
+    clientIps: jsonList(row.clientIps) as string[],
   };
 }
 
@@ -65,6 +86,17 @@ function scopeColumns(proxyHostId: number | null): {
   return proxyHostId === DASHBOARD_EXCLUSION_HOST_ID
     ? { proxyHostId: null, dashboard: true }
     : { proxyHostId, dashboard: false };
+}
+
+function storedColumns(next: Normalized) {
+  return {
+    ruleIds: JSON.stringify(next.ruleIds),
+    paths: JSON.stringify(next.paths),
+    target: next.target,
+    clientIps: JSON.stringify(next.clientIps),
+    reason: next.reason,
+    ...scopeColumns(next.proxyHostId),
+  };
 }
 
 export async function listWafExclusionRules(): Promise<WafExclusionRule[]> {
@@ -83,9 +115,10 @@ export async function listWafExclusions(): Promise<WafExclusion[]> {
     .from(wafExclusions)
     .leftJoin(proxyHosts, eq(proxyHosts.id, wafExclusions.proxyHostId))
     .leftJoin(users, eq(users.id, wafExclusions.createdBy))
-    .orderBy(asc(wafExclusions.ruleId), asc(wafExclusions.id));
+    .orderBy(asc(wafExclusions.id));
   return rows.map(({ exclusion, hostName, author, email }) => ({
     ...toRule(exclusion),
+    uuid: exclusion.uuid ?? String(exclusion.id),
     hostName: hostName ?? null,
     reason: exclusion.reason,
     createdBy: author || email || null,
@@ -99,6 +132,7 @@ export async function listWafExclusionsWithBuiltIn(): Promise<WafExclusion[]> {
   return [
     ...DASHBOARD_MANDATORY_EXCLUSIONS.map((rule) => ({
       ...rule,
+      uuid: `built-in-${rule.id}`,
       hostName: null,
       mandatory: true,
       reason: "",
@@ -116,11 +150,11 @@ async function normalizeInput(input: WafExclusionInput): Promise<Normalized> {
   let normalized: Normalized;
   try {
     normalized = {
-      ruleId: validateExclusionRuleId(input.ruleId),
+      ruleIds: validateExclusionRuleIds(input.ruleIds ?? input.ruleId),
       proxyHostId: input.proxyHostId ?? null,
-      path: normalizeExclusionPath(input.path),
+      paths: normalizeExclusionPaths(input.paths ?? input.path),
       target: normalizeExclusionTarget(input.target),
-      clientIp: normalizeExclusionClientIp(input.clientIp),
+      clientIps: normalizeExclusionClientIps(input.clientIps ?? input.clientIp),
       reason: normalizeExclusionReason(input.reason),
     };
   } catch (error) {
@@ -138,14 +172,24 @@ async function normalizeInput(input: WafExclusionInput): Promise<Normalized> {
   return normalized;
 }
 
+/** Order inside a list says nothing, so two sets naming the same things are the same set. */
+function scopeKey(rule: Omit<WafExclusionRule, "id">): string {
+  return JSON.stringify([
+    [...rule.ruleIds].sort((a, b) => a - b),
+    rule.proxyHostId,
+    rule.paths.map((path) => `${path.type}:${path.value}`).sort(),
+    rule.target,
+    [...rule.clientIps].sort(),
+  ]);
+}
+
 function sameScope(a: Omit<WafExclusionRule, "id">, b: Omit<WafExclusionRule, "id">): boolean {
-  return (
-    a.ruleId === b.ruleId &&
-    a.proxyHostId === b.proxyHostId &&
-    a.path === b.path &&
-    a.target === b.target &&
-    a.clientIp === b.clientIp
-  );
+  return scopeKey(a) === scopeKey(b);
+}
+
+/** How the audit log names a set. */
+function ruleList(ruleIds: readonly number[]): string {
+  return ruleIds.join(", ");
 }
 
 /**
@@ -185,8 +229,7 @@ export async function createWafExclusion(
   const [record] = await db
     .insert(wafExclusions)
     .values({
-      ...next,
-      ...scopeColumns(next.proxyHostId),
+      ...storedColumns(next),
       createdBy: actorUserId,
       createdAt: now,
       updatedAt: now,
@@ -200,7 +243,7 @@ export async function createWafExclusion(
     action: "create",
     entityType: "waf_exclusion",
     entityId: record.id,
-    summary: `Added an exclusion for WAF rule ${next.ruleId}`,
+    summary: `Added an exclusion for WAF rules ${ruleList(next.ruleIds)}`,
     data: { ...next },
   });
   return (await listWafExclusions()).find((row) => row.id === record.id)!;
@@ -227,20 +270,22 @@ export async function updateWafExclusion(
   );
   await db
     .update(wafExclusions)
-    .set({ ...next, ...scopeColumns(next.proxyHostId), updatedAt: nowIso() })
+    .set({ ...storedColumns(next), updatedAt: nowIso() })
     .where(eq(wafExclusions.id, id));
   await applyOrRollBack(async () => {
     const { id: _id, ...previous } = existingRow;
     await db.update(wafExclusions).set(previous).where(eq(wafExclusions.id, id));
   });
+  const before = { ...toRule(existingRow), reason: existingRow.reason };
+  const { id: _beforeId, ...beforeRecord } = before;
   await logAuditEvent({
     userId: actorUserId,
     action: "update",
     entityType: "waf_exclusion",
     entityId: id,
-    summary: `Changed the exclusion for WAF rule ${next.ruleId}`,
-    data: { before: toRule(existingRow), after: next },
-    changes: diffAuditRecords(toRule(existingRow), next),
+    summary: `Changed the exclusion for WAF rules ${ruleList(next.ruleIds)}`,
+    data: { before: beforeRecord, after: next },
+    changes: diffAuditRecords(beforeRecord, next),
   });
   return (await listWafExclusions()).find((row) => row.id === id)!;
 }
@@ -254,13 +299,14 @@ export async function deleteWafExclusion(id: number, actorUserId: number): Promi
   await applyOrRollBack(async () => {
     await db.insert(wafExclusions).values(existingRow);
   });
+  const rule = toRule(existingRow);
   await logAuditEvent({
     userId: actorUserId,
     action: "delete",
     entityType: "waf_exclusion",
     entityId: id,
-    summary: `Removed the exclusion for WAF rule ${existingRow.ruleId}`,
-    data: toRule(existingRow),
+    summary: `Removed the exclusion for WAF rules ${ruleList(rule.ruleIds)}`,
+    data: rule,
   });
 }
 
@@ -277,38 +323,45 @@ function idsOf(value: unknown): number[] {
 
 /**
  * Moves the global and per-host `excluded_rule_ids` into exclusions, emptying the lists, so the
- * config does not change. Idempotent: an id already excluded the same way is not added twice.
- * Returns how many exclusions it created.
+ * config does not change. Each list becomes one set. Idempotent: an id already excluded on its
+ * own the same way is left out. Returns how many exclusions it created.
  */
 export async function migrateLegacyWafSuppressions(): Promise<number> {
   const { getWafSettings, saveWafSettingsUnchecked } = await import("../settings");
   const existing = await listWafExclusionRules();
-  const has = (ruleId: number, proxyHostId: number | null) =>
-    existing.some((rule) =>
-      sameScope(rule, { ruleId, proxyHostId, path: null, target: null, clientIp: null }),
+  const covered = (ruleId: number, proxyHostId: number | null) =>
+    existing.some(
+      (rule) =>
+        rule.proxyHostId === proxyHostId &&
+        rule.ruleIds.includes(ruleId) &&
+        rule.paths.length === 0 &&
+        rule.target === null &&
+        rule.clientIps.length === 0,
     );
   const now = nowIso();
   let created = 0;
-  const insert = async (ruleId: number, proxyHostId: number | null) => {
-    if (has(ruleId, proxyHostId)) return;
+  const insert = async (ids: number[], proxyHostId: number | null) => {
+    const ruleIds = ids.filter((id) => !covered(id, proxyHostId));
+    if (ruleIds.length === 0) return;
     await db.insert(wafExclusions).values({
-      ruleId,
+      ruleIds: JSON.stringify(ruleIds),
       proxyHostId,
-      path: null,
+      paths: "[]",
       target: null,
+      clientIps: "[]",
       reason: "",
       createdBy: null,
       createdAt: now,
       updatedAt: now,
     });
-    existing.push({ id: -1, ruleId, proxyHostId, path: null, target: null, clientIp: null });
+    existing.push({ id: -1, ruleIds, proxyHostId, paths: [], target: null, clientIps: [] });
     created++;
   };
 
   const global = await getWafSettings();
   const globalIds = idsOf(global?.excluded_rule_ids);
   if (global && globalIds.length > 0) {
-    for (const id of globalIds) await insert(id, null);
+    await insert(globalIds, null);
     const { excluded_rule_ids: _legacy, ...rest } = global;
     await saveWafSettingsUnchecked(rest);
   }
@@ -324,7 +377,7 @@ export async function migrateLegacyWafSuppressions(): Promise<number> {
     }
     const ids = idsOf(meta?.waf?.excluded_rule_ids);
     if (!meta?.waf || ids.length === 0) continue;
-    for (const id of ids) await insert(id, host.id);
+    await insert(ids, host.id);
     delete meta.waf.excluded_rule_ids;
     await db
       .update(proxyHosts)

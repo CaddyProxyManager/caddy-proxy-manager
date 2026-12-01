@@ -50,9 +50,14 @@ export function useTabRoute<T extends string>(
     [base, fallback],
   );
 
-  // A link carrying `?tab=` or an unknown segment settles on the path that names what is shown.
+  // A link carrying `?tab=` or an unknown segment settles on the path that names what is shown;
+  // a path below the tab (`/waf/exclusions/<uuid>`) is the tab's own and stays. Its rewrite hands
+  // the page `?tab=` as well, so that is no legacy link here.
   // biome-ignore lint/correctness/useExhaustiveDependencies: once, for the URL the page opened on
-  useEffect(() => go(tab, "replace"), []);
+  useEffect(() => {
+    const below = tab !== fallback && window.location.pathname.startsWith(`${base}/${tab}/`);
+    if (!below) go(tab, "replace");
+  }, []);
 
   // The router commits the pushed path a moment after the page may have remounted for it (the
   // route is another one), so a state read from the stale path catches up here.

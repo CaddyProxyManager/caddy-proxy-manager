@@ -176,11 +176,11 @@ describe('WAF exclusions in the build', () => {
       1,
     );
     await ctx.db.insert(schema.wafExclusions).values([
-      { ruleId: 942100, proxyHostId: null, reason: '', createdAt: NOW, updatedAt: NOW },
+      { ruleIds: '[942100]', proxyHostId: null, reason: '', createdAt: NOW, updatedAt: NOW },
       {
-        ruleId: 941100,
+        ruleIds: '[941100]',
         proxyHostId: host.id,
-        path: '/upload',
+        paths: JSON.stringify([{ type: 'exact', value: '/upload' }]),
         reason: '',
         createdAt: NOW,
         updatedAt: NOW,
