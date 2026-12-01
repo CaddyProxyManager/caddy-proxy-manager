@@ -256,12 +256,21 @@ export function formatAction(action: SeclangAction): string {
   // swallow the closing quote and every action after it. The field says it is left off.
   const raw = action.value.replace(/\\+$/, "");
   if (raw === "") return action.name;
-  const value = BARE_VALUE.test(raw) ? raw : `'${raw.replace(/'/g, "\\'")}'`;
+  const value = BARE_VALUE.test(raw) ? raw : `'${escapeQuote(raw, "'")}'`;
   return `${action.name}:${value}`;
 }
 
+/** Escapes each `quote` an even run of backslashes leaves live, so `\\'` cannot close the value. */
+function escapeQuote(text: string, quote: "'" | '"'): string {
+  return text.replace(/(\\*)(['"])/g, (match, run: string, found: string) =>
+    found === quote && run.length % 2 === 0 ? `${run}\\${found}` : match,
+  );
+}
+
 function quoted(text: string): string {
-  return `"${text.replace(/\\"/g, '"').replace(/"/g, '\\"')}"`;
+  // An odd trailing run would escape the closing quote; one more backslash pairs it off.
+  const body = escapeQuote(text, '"');
+  return `"${/(^|[^\\])(\\\\)*\\$/.test(body) ? `${body}\\` : body}"`;
 }
 
 function formatActionList(actions: readonly SeclangAction[], indent: string): string[] {

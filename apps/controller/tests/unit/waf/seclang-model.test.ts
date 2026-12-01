@@ -140,6 +140,38 @@ describe('formatBlock', () => {
     expect(parseSeclang(text)[0].block).toEqual(block);
   });
 
+  it('keeps a backslash before a quote from closing the value early', () => {
+    const action = formatBlock({
+      kind: 'action',
+      actions: [
+        { name: 'id', value: '7' },
+        { name: 'msg', value: "a\\'b,deny" },
+      ],
+    });
+    expect(action).toBe("SecAction \"id:7,msg:'a\\'b,deny'\"");
+    const [actionEntry] = parseSeclang(action);
+    expect(actionEntry.block.kind === 'action' && actionEntry.block.actions.length).toBe(2);
+
+    for (const argument of ['a\\\\"b', 'a\\']) {
+      const rule = formatBlock({
+        kind: 'rule',
+        conditions: [
+          {
+            variables: [{ name: 'ARGS', key: '', isExcluded: false, isCount: false }],
+            operator: { isNegated: false, name: 'contains', argument },
+            actions: [
+              { name: 'id', value: '1' },
+              { name: 'deny', value: '' },
+            ],
+          },
+        ],
+      });
+      const [entry] = parseSeclang(rule);
+      expect(entry.block.kind).toBe('rule');
+      expect(entry.block.kind === 'rule' && entry.block.conditions[0].actions.length).toBe(2);
+    }
+  });
+
   it('wraps a long action list CRS-style', () => {
     const rule = blankRule(9100);
     if (rule.kind !== 'rule') throw new Error('not a rule');
