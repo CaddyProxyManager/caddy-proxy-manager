@@ -106,9 +106,16 @@ case "$1" in
   info) echo "\${FAKE_DOCKER_ARCH:-x86_64}" ;;
   image)
     shift 2
-    if [ "$1" = --format ]; then format="$2"; shift 2; fi
+    platform=linux/amd64
+    while :; do
+      case "$1" in
+        --format) format="$2"; shift 2 ;;
+        --platform) platform="$2"; shift 2 ;;
+        *) break ;;
+      esac
+    done
     grep -qxF "$1" "$state/present" || exit 1
-    [ -z "\${format:-}" ] || echo linux/amd64 ;;
+    [ -z "\${format:-}" ] || echo "$platform" ;;
   save) head -c "\${FAKE_SAVE_BYTES:-3000}" /dev/urandom ;;
   load) cat >/dev/null; cat "$state/loadable" >> "$state/present" ;;
   compose) cat "$state/compose-images" ;;

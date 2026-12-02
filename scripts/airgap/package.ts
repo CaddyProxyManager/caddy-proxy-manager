@@ -72,11 +72,14 @@ async function sha256(path: string): Promise<string> {
 const images: BundledImage[] = [];
 for (const service of FIRST_PARTY_SERVICES) {
   const image = `${values["image-base"]}/${service}:${version}`;
-  // A pull without --platform on another host's arch would bundle images that cannot start.
+  // A pull without --platform on another host's arch would bundle images that cannot start. Named
+  // here too: with the containerd store, an unnamed inspect of the index reported "/" on CI.
   const platform = await run([
     "docker",
     "image",
     "inspect",
+    "--platform",
+    `linux/${arch}`,
     "--format",
     "{{.Os}}/{{.Architecture}}",
     image,
