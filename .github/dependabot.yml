@@ -41,6 +41,9 @@ updates:
           - "patch"
     # Security updates always get their own PR
     versioning-strategy: increase
+    # Held at 5.34.1: 5.36.0 pushes the API docs chunk past the 400 KiB bundle budget.
+    ignore:
+      - dependency-name: "swagger-ui-react"
 
   # Caddy and plugin version pins compiled into the caddy image (docker/caddy/go.mod).
   # Nothing imports these modules; they are a version catalog docker/caddy/build.sh reads.
