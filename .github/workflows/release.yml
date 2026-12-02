@@ -117,7 +117,7 @@ jobs:
             echo "## Images"
             echo
             echo '```'
-            for service in web caddy agent; do
+            for service in web caddy agent postgres-upgrade; do
               echo "${image_base}/${service}:${VERSION}"
             done
             echo '```'
@@ -154,7 +154,7 @@ jobs:
             echo "rebuilds from. It includes the managed CrowdSec container, which stays off"
             echo "until Settings -> CrowdSec turns it on. Its \`docker-compose.yml\` differs from the"
             echo "copy in the repository in exactly two ways: it mounts its files from beside itself"
-            echo "rather than from \`./docker/\`, and it pins the three images to \`${VERSION}\` rather"
+            echo "rather than from \`./docker/\`, and it pins our images to \`${VERSION}\` rather"
             echo "than \`latest\`."
             echo "The repository copy follows \`latest\` on purpose; this one is a snapshot of one"
             echo "release and says so."
@@ -162,7 +162,7 @@ jobs:
             echo "## Installing without internet access"
             echo
             echo "The image build attaches an air-gap bundle per architecture before this release is published:"
-            echo "\`-airgap-<web|caddy|agent>.tar.gz\` hold our images, \`-airgap-deploy.tar.gz\` the"
+            echo "\`-airgap-<web|caddy|agent|postgres-upgrade>.tar.gz\` hold our images, \`-airgap-deploy.tar.gz\` the"
             echo "deployment files and a load script, and the signed \`-airgap-manifest.txt\` their"
             echo "checksums and the third-party images to bring in by digest. See"
             echo "https://caddyproxy.com/start/offline/."

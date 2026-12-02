@@ -748,6 +748,30 @@ refused (start the new release on it once first), and so is a target that alread
 unless `--allow-non-empty` skips the rows whose key is taken. In a checkout it is
 `bun scripts/sqlite-to-postgres.ts` in `apps/controller`.
 
+### Upgrading from PostgreSQL 18
+
+4.0 moves the bundled `postgres` service from 18 to 19. Nothing needs doing by hand: the first
+`docker compose up -d` on the new release runs `postgres-upgrade`, a one-shot container that
+upgrades the database in place with `pg_upgrade --link` before `postgres` starts, and exits. Every
+later start it finds nothing to do. Back up the volume first all the same - a link-mode upgrade
+that fails part-way leaves the old cluster unusable.
+
+```bash
+docker compose logs postgres-upgrade    # what it did
+```
+
+The old cluster stays on the volume in `18/docker`, sharing most of its files with the new one.
+Once you have signed in and everything looks right, remove it:
+
+```bash
+docker compose run --rm --entrypoint rm postgres-upgrade -rf /var/lib/postgresql/18
+```
+
+If `postgres-upgrade` fails, `postgres` does not start, and the 18 data is untouched unless the log
+says the upgrade failed part-way. It connects to the old cluster as `POSTGRES_USER`, so that has to
+be the value the database was created with. A server you run yourself through `POSTGRES_HOST` is
+unaffected; the app works with 18 and 19 alike.
+
 ### Upgrading from PostgreSQL 17
 
 The bundled `postgres` service moved from 17 to 18 during the 3.0 release candidates. A major version cannot read

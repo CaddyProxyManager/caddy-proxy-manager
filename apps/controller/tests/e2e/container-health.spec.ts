@@ -14,8 +14,12 @@ type ContainerInfo = {
    */
   service: string;
   state: string;
+  exitCode: number;
   health?: string;
 };
+
+/** Run once before what depends on them, then exit. */
+const ONE_SHOT = new Set(['postgres-upgrade']);
 
 function getContainers(): ContainerInfo[] {
   const output = execFileSync('docker', [...COMPOSE_ARGS, 'ps', '--format', 'json', '-a'], {
@@ -35,6 +39,7 @@ function getContainers(): ContainerInfo[] {
         name: c.Name ?? c.Service,
         service: c.Service ?? '',
         state: (c.State ?? '').toLowerCase(),
+        exitCode: Number(c.ExitCode ?? -1),
         health: (c.Health ?? '').toLowerCase() || undefined,
       };
     });
@@ -50,7 +55,16 @@ test.describe('Container health', () => {
   test('all containers are running', () => {
     expect(containers.length).toBeGreaterThan(0);
     for (const c of containers) {
+      if (ONE_SHOT.has(c.service)) continue;
       expect(c.state, `Container "${c.name}" is not running (state: ${c.state})`).toBe('running');
+    }
+  });
+
+  test('one-shot containers ran and exited cleanly', () => {
+    for (const service of ONE_SHOT) {
+      const c = containers.find((container) => container.service === service);
+      expect(c, `${service} container not found`).toBeTruthy();
+      expect(`${c!.state} ${c!.exitCode}`, `${service} did not finish cleanly`).toBe('exited 0');
     }
   });
 

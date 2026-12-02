@@ -95,6 +95,7 @@ export const RULES: readonly Rule[] = [
       "scripts/publish-deploy-repo.sh",
       "scripts/package-deploy.sh",
       "scripts/check-image-size.sh",
+      "scripts/test-postgres-upgrade.sh",
       "scripts/airgap/",
       "docker/deploy-repo/",
       ".github/ISSUE_TEMPLATE/",
@@ -121,6 +122,8 @@ export const RULES: readonly Rule[] = [
 
   { match: [`${LIB}demo/`], specs: ["demo-mode"] },
   { match: [`${APP}api/health/`], specs: ["container-health"] },
+  // The stack only starts once it exits; its own workflow tests the upgrade.
+  { match: ["docker/postgres-upgrade/"], specs: ["container-health"] },
 
   { match: [`${LIB}captcha/`, `${DASH}settings/CaptchaSection.tsx`], specs: ["auth/captcha-cap"] },
   {

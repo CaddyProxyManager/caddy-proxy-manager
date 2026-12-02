@@ -7,7 +7,7 @@ import { SQL } from "bun";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
-const IMAGE = "postgres:18-alpine";
+const IMAGE = "postgres:19-alpine";
 const CONTAINER = `cpm-test-db-${process.pid}`;
 const PASSWORD = "cpm-test";
 const READY_TIMEOUT_MS = 60_000;

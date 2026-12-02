@@ -74,7 +74,7 @@ commit() {
 make_nodb() {
   local staging="$1"
   awk '
-    /^  postgres:$/ { dropping_postgres = 1; next }
+    /^  postgres(-upgrade)?:$/ { dropping_postgres = 1; next }
     dropping_postgres && /^  [[:alnum:]_-]+:$/ { dropping_postgres = 0 }
     dropping_postgres { next }
     /^      POSTGRES_HOST:/ {
@@ -96,7 +96,7 @@ make_nodb() {
   ' "$staging/docker-compose.yml" > "$staging/docker-compose.yml.nodb"
   mv "$staging/docker-compose.yml.nodb" "$staging/docker-compose.yml"
 
-  if grep -qE '^(  postgres:|      postgres:|  postgres-data:|  database:)' "$staging/docker-compose.yml"; then
+  if grep -qE '^(  postgres:|  postgres-upgrade:|      postgres:|  postgres-data:|  database:)' "$staging/docker-compose.yml"; then
     echo "::error::nodb docker-compose.yml still references PostgreSQL" >&2
     return 1
   fi

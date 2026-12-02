@@ -11,9 +11,9 @@ import ThirdPartyImages from "../../../components/ThirdPartyImages.astro";
 A host with no route to the internet runs the same stack as any other. Two things differ: the
 images arrive some other way, and the controller is told not to reach out on its own.
 
-Each release carries CPM's own three images (web, caddy and agent) as files. The other images the
-stack runs (the database, the Docker socket proxy, ClickHouse and CrowdSec) belong to other
-projects, and you fetch them through whatever channel your site approves. They are pinned by
+Each release carries CPM's own images (web, caddy, agent and postgres-upgrade) as files. The other
+images the stack runs (the database, the Docker socket proxy, ClickHouse and CrowdSec) belong to
+other projects, and you fetch them through whatever channel your site approves. They are pinned by
 digest, so whichever way they come in, they can be checked against the release.
 
 ## The air-gap bundle
@@ -23,7 +23,7 @@ Every [release](https://source.caddyproxy.com/releases/latest) has, per architec
 
 | File | What it holds |
 | --- | --- |
-| `-airgap-web.tar.gz`, `-airgap-caddy.tar.gz`, `-airgap-agent.tar.gz` | `docker save` of each of CPM's images |
+| `-airgap-web.tar.gz`, `-airgap-caddy.tar.gz`, `-airgap-agent.tar.gz`, `-airgap-postgres-upgrade.tar.gz` | `docker save` of each of CPM's images |
 | `-airgap-deploy.tar.gz` | The release's deployment files, plus `airgap-load.sh` |
 | `-airgap-manifest.txt` | The checksum of every file above, and the third-party images by digest |
 | `-airgap-manifest.txt.sigstore.json` | The manifest's signature |
@@ -83,7 +83,7 @@ If the images live in your own registry under other names, name them in a
 ```yaml
 services:
   postgres:
-    image: registry.example.internal/postgres:18-alpine@sha256:<the digest above>
+    image: registry.example.internal/postgres:19-alpine@sha256:<the digest above>
   docker-socket-proxy:
     image: registry.example.internal/socket-proxy:1.14.0@sha256:<the digest above>
 ```
@@ -98,7 +98,7 @@ On a connected machine, pull each image by its reference above and save them to 
 
 ```bash
 docker save -o third-party.tar \
-  postgres:18-alpine@sha256:<digest> \
+  postgres:19-alpine@sha256:<digest> \
   wollomatic/socket-proxy:1.14.0@sha256:<digest>
 ```
 

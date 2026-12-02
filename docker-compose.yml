@@ -421,22 +421,41 @@ services:
       # Egress, for a controller on another host.
       - caddy-network
 
+  postgres-upgrade:
+    # Runs before every start of postgres and exits: pg_upgrade from an 18 cluster on the volume,
+    # or nothing. The old cluster stays in 18/docker until removed; the upgrade log says how.
+    container_name: caddy-proxy-manager-postgres-upgrade
+    image: ghcr.io/caddyproxymanager/postgres-upgrade:latest
+    build:
+      context: .
+      dockerfile: docker/postgres-upgrade/Dockerfile
+    restart: "no"
+    environment:
+      # The role it connects to the old cluster as; it must match postgres's.
+      POSTGRES_USER: ${POSTGRES_USER:-cpm}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    network_mode: none
+
   # No profile, so the default stack has a database without setting a variable. Unpublished on
   # purpose: publishing 5432 is how a database ends up on the internet.
   postgres:
     container_name: caddy-proxy-manager-postgres
-    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-cpm}
       POSTGRES_USER: ${POSTGRES_USER:-cpm}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ERROR - POSTGRES_PASSWORD is required}
-    # The parent directory, as 18+ expects (the cluster is in 18/docker). A 17 cluster at the root
-    # refuses to start; see "Upgrading from PostgreSQL 17" in the README.
+    # The parent directory, as 18+ expects (the cluster is in 19/docker). 19 refuses to start
+    # beside an 18 cluster, which postgres-upgrade moves first.
     volumes:
       - postgres-data:/var/lib/postgresql
     networks:
       - database
+    depends_on:
+      postgres-upgrade:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cpm} -d ${POSTGRES_DB:-cpm}"]
       interval: 10s

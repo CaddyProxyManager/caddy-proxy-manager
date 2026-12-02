@@ -42,7 +42,7 @@ Our CI/CD pipeline implements multiple security layers:
    only release candidates, so the newest prerelease moves `latest`. Once a stable `v3` tag exists,
    only stable releases move it. Re-dispatching an older tag republishes its own version tags but
    never moves `latest`, `3` or `3.0` back. To avoid tracking `latest` at all, deploy from the
-   release archive, which pins the three images to that release.
+   release archive, which pins our images to that release.
 4. **Pinned inputs**: every GitHub Action is pinned to a full commit SHA, every base and third-party
    image to a tag and digest, and CI's Bun to the version the images build with. The agent image
    pins `docker-ce-cli` and `docker-compose-plugin` to a major version only, because Docker's apt

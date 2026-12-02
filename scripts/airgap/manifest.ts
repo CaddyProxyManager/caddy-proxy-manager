@@ -11,7 +11,7 @@
  */
 
 /** Built and published by CPM; everything else in the compose file is someone else's image. */
-export const FIRST_PARTY_SERVICES = ["web", "caddy", "agent"] as const;
+export const FIRST_PARTY_SERVICES = ["web", "caddy", "agent", "postgres-upgrade"] as const;
 export type FirstPartyService = (typeof FIRST_PARTY_SERVICES)[number];
 
 /** GitHub refuses a release asset of 2 GiB or more. */
@@ -36,7 +36,8 @@ type Manifest = {
   files: BundleFile[];
 };
 
-const FIRST_PARTY_IMAGE = /^ghcr\.io\/[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*\/(web|caddy|agent):/;
+const FIRST_PARTY_IMAGE =
+  /^ghcr\.io\/[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*\/(web|caddy|agent|postgres-upgrade):/;
 const DIGEST = /@(sha256:[0-9a-f]{64})$/;
 
 /**

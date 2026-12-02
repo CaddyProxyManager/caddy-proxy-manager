@@ -110,6 +110,14 @@ jobs:
             context: .
             title: Caddy Proxy Manager Builder Agent
             description: Host-side agent that rebuilds the Caddy image and recreates its container on behalf of Caddy Proxy Manager.
+          - name: PostgreSQL Upgrade
+            service: postgres-upgrade
+            # Nearly all of it is postgres:19-alpine, which the stack pulls anyway.
+            max-mib: 470
+            dockerfile: docker/postgres-upgrade/Dockerfile
+            context: .
+            title: Caddy Proxy Manager PostgreSQL Upgrade
+            description: Upgrades the bundled PostgreSQL 18 database to 19 in place, before PostgreSQL starts.
 
     steps:
       - name: Checkout repository
@@ -133,7 +141,7 @@ jobs:
           DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAMESPACE }}/${{ matrix.service }}
-          # Otherwise all three images take the repository's title and description. The
+          # Otherwise every image take the repository's title and description. The
           # Dockerfiles repeat these for local builds.
           labels: |
             org.opencontainers.image.title=${{ matrix.title }}
@@ -255,7 +263,7 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           base="${NAMESPACE,,}"
           # The images build-and-push just published, not a rebuild that could differ from them.
-          for service in web caddy agent; do
+          for service in web caddy agent postgres-upgrade; do
             docker pull --platform "linux/${ARCH}" "${base}/${service}:${version}"
           done
           bun scripts/airgap/package.ts --version "$version" --arch "$ARCH" --out dist/airgap --image-base "$base"

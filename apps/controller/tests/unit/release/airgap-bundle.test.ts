@@ -33,7 +33,7 @@ const VERSION = '9.8.7';
 const PREFIX = `caddy-proxy-manager-v${VERSION}-amd64-airgap`;
 
 describe('third-party images in docker-compose.yml', () => {
-  it('are every image but our three, read the way a YAML parser reads them', () => {
+  it('are every image but our own, read the way a YAML parser reads them', () => {
     const parsed = Bun.YAML.parse(COMPOSE) as { services: Record<string, { image?: string }> };
     const fromYaml = Object.entries(parsed.services)
       .filter(([, service]) => service.image)

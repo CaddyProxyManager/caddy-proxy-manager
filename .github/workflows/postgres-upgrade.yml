@@ -1,0 +1,45 @@
+name: PostgreSQL upgrade
+
+# An install on the previous major upgrades through postgres-upgrade the first time it starts; this
+# is the only place that start is exercised before a release ships it.
+on:
+  push:
+    paths:
+      - docker/postgres-upgrade/**
+      - docker-compose.yml
+      - scripts/test-postgres-upgrade.sh
+      - .github/workflows/postgres-upgrade.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - docker/postgres-upgrade/**
+      - docker-compose.yml
+      - scripts/test-postgres-upgrade.sh
+      - .github/workflows/postgres-upgrade.yml
+  workflow_dispatch:
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # A killed server leaves a cluster pg_upgrade refuses until it is recovered.
+        shutdown: [clean, unclean]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Upgrade a PostgreSQL 18 volume
+        env:
+          SHUTDOWN: ${{ matrix.shutdown }}
+        run: |
+          if [ "$SHUTDOWN" = unclean ]; then
+            ./scripts/test-postgres-upgrade.sh --unclean
+          else
+            ./scripts/test-postgres-upgrade.sh
+          fi

@@ -103,6 +103,22 @@ updates:
     commit-message:
       prefix: "docker"
 
+  - package-ecosystem: "docker"
+    directory: "/docker/postgres-upgrade"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    # Its major is the one docker-compose.yml runs; both move together, with a new upgrade script.
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
+    labels:
+      - "dependencies"
+      - "docker"
+    commit-message:
+      prefix: "docker"
+
   # The third-party images docker-compose.yml runs, pinned by tag and digest. Our own web, caddy and
   # agent images stay on :latest there, and release.yml pins those per release.
   - package-ecosystem: "docker-compose"
@@ -111,6 +127,10 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    # A new PostgreSQL major will not start on the old one's data volume, so it needs a migration path.
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
     labels:
       - "dependencies"
       - "docker"
