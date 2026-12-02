@@ -5,7 +5,8 @@ name: Site
 # repository has one Pages site. Release dispatches this on main for every version (a GITHUB_TOKEN
 # release raises no event, and github-pages deploys only from main): `both` for a stable one, `dev`
 # for a prerelease. Dispatch by hand to ship a site fix with no version change; dev builds the
-# dispatched ref. PRs build and test only. All of controller `src/`: demos reach it.
+# dispatched ref. The dev site deploys only while the DEV_SITE repository variable is `true`.
+# PRs build and test only. All of controller `src/`: demos reach it.
 on:
   pull_request:
     paths:
@@ -20,7 +21,7 @@ on:
         description: Which site to deploy
         type: choice
         options: [dev, stable, both]
-        default: dev
+        default: both
       # A choice, never a free ref: one feeding checkout lets any commit seed main's cache.
       stable-source:
         description: What caddyproxy.com is built from. main ships a fix with no release, and any unreleased docs on main with it
@@ -47,6 +48,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           TARGET: ${{ inputs.target }}
           STABLE_SOURCE: ${{ inputs.stable-source }}
+          DEV_SITE: ${{ vars.DEV_SITE }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -73,8 +75,10 @@ jobs:
                 add stable "$tag" https://caddyproxy.com
               fi
             fi
-            if [ "$TARGET" != stable ]; then
+            if [ "$TARGET" != stable ] && [ "$DEV_SITE" = true ]; then
               add dev "$GITHUB_SHA" https://dev.caddyproxy.com
+            elif [ "$TARGET" != stable ]; then
+              echo "::notice::dev.caddyproxy.com skipped: the DEV_SITE repository variable is not true"
             fi
           fi
 
@@ -88,6 +92,8 @@ jobs:
   build:
     name: Build (${{ matrix.channel }})
     needs: plan
+    # A prerelease with the dev site off has nothing to build, and an empty matrix is an error.
+    if: needs.plan.outputs.builds != '[]'
     runs-on: ubuntu-latest
     strategy:
       matrix:

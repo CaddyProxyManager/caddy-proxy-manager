@@ -66,7 +66,8 @@ build) opens every page and fails if a demo does not hydrate or throws while it 
 
 It deploys twice. caddyproxy.com is built from the newest stable tag and moves only on a stable
 release; dev.caddyproxy.com is main's, rebuilt on every release including prereleases, and is
-pushed to the `dev-site` repository because a repository has one Pages site. `SITE_URL` picks the
+pushed to the `dev-site` repository because a repository has one Pages site. It is off until the
+`DEV_SITE` repository variable is `true`, since that repository and its DNS do not exist yet. `SITE_URL` picks the
 domain at build time, and anything but caddyproxy.com is built `noindex`. A site fix that cannot
 wait for a release is a manual dispatch of `site.yml` on main, with `stable-source: main` to put
 main on caddyproxy.com. Steps more than one
