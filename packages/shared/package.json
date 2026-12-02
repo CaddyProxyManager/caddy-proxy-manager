@@ -1,6 +1,6 @@
 {
   "name": "@cpm/shared",
-  "version": "4.0.0-rc.11",
+  "version": "4.0.0-rc.12",
   "description": "Contracts shared between the controller and the agent",
   "type": "module",
   "private": true,
