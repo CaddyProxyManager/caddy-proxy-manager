@@ -1,12 +1,12 @@
 name: Site
 
-# Two sites. caddyproxy.com is the newest stable tag's docs, deployed through this repository's
+# Two sites. caddyproxy.com is the newest stable release's docs, deployed through this repository's
 # Pages; dev.caddyproxy.com is main's, pushed to the dev-site repository's gh-pages, since a
-# repository has one Pages site. Release dispatches this on main for every version (a GITHUB_TOKEN
-# release raises no event, and github-pages deploys only from main): `both` for a stable one, `dev`
-# for a prerelease. Dispatch by hand to ship a site fix with no version change; dev builds the
-# dispatched ref. The dev site deploys only while the DEV_SITE repository variable is `true`.
-# PRs build and test only. All of controller `src/`: demos reach it.
+# repository has one Pages site. Every build is the dispatched commit: checking out another ref
+# would run it with that ref's cache scope, letting a tag seed main's cache. So release dispatches
+# `stable` at the new tag (github-pages allows v* tags) and `dev` on main. Dispatch `stable` on main
+# by hand to ship a site fix with no release. The dev site deploys only while the DEV_SITE
+# repository variable is `true`. PRs build and test only. All of controller `src/`: demos reach it.
 on:
   pull_request:
     paths:
@@ -18,16 +18,10 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: Which site to deploy
+        description: Which site to deploy from the dispatched ref
         type: choice
         options: [dev, stable, both]
-        default: both
-      # A choice, never a free ref: one feeding checkout lets any commit seed main's cache.
-      stable-source:
-        description: What caddyproxy.com is built from. main ships a fix with no release, and any unreleased docs on main with it
-        type: choice
-        options: [newest stable tag, main]
-        default: newest stable tag
+        default: dev
 
 # The deploy jobs ask for their own permissions, so a PR's run never holds them.
 permissions:
@@ -47,36 +41,39 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           TARGET: ${{ inputs.target }}
-          STABLE_SOURCE: ${{ inputs.stable-source }}
           DEV_SITE: ${{ vars.DEV_SITE }}
           REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           builds='[]'
-          add() { builds="$(jq -c --arg c "$1" --arg r "$2" --arg u "$3" '. + [{channel: $c, ref: $r, url: $u}]' <<<"$builds")"; }
+          add() { builds="$(jq -c --arg c "$1" --arg u "$2" '. + [{channel: $c, url: $u}]' <<<"$builds")"; }
 
           if [ "$EVENT" = pull_request ]; then
-            add preview "" ""
+            add preview ""
           else
             if [ "$TARGET" != dev ]; then
-              # Fail here rather than after both builds: github-pages refuses any other branch.
-              if [ "$GITHUB_REF" != refs/heads/main ]; then
-                echo "::error::caddyproxy.com deploys only from a run dispatched on main"
-                exit 1
-              fi
-              if [ "$STABLE_SOURCE" = main ]; then
-                add stable "$GITHUB_SHA" https://caddyproxy.com
-              else
-                # Main may already carry the next prerelease's docs.
-                tag="$(gh api "repos/${REPO}/git/matching-refs/tags/v" --paginate --jq '.[].ref | ltrimstr("refs/tags/")' \
-                  | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
-                [ -n "$tag" ] || { echo "::error::no stable tag to deploy"; exit 1; }
-                add stable "$tag" https://caddyproxy.com
-              fi
+              # Fail here rather than after the build: github-pages refuses any other ref.
+              case "$GITHUB_REF" in
+                refs/heads/main) ;;
+                refs/tags/v*)
+                  # An older tag would roll the site back.
+                  newest="$(gh api "repos/${REPO}/git/matching-refs/tags/v" --paginate --jq '.[].ref' \
+                    | grep -E '^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+                  if [ "$GITHUB_REF" != "$newest" ]; then
+                    echo "::error::caddyproxy.com deploys only the newest stable tag (${newest#refs/tags/})"
+                    exit 1
+                  fi
+                  ;;
+                *)
+                  echo "::error::caddyproxy.com deploys only from main or the newest stable tag"
+                  exit 1
+                  ;;
+              esac
+              add stable https://caddyproxy.com
             fi
             if [ "$TARGET" != stable ] && [ "$DEV_SITE" = true ]; then
-              add dev "$GITHUB_SHA" https://dev.caddyproxy.com
+              add dev https://dev.caddyproxy.com
             elif [ "$TARGET" != stable ]; then
               echo "::notice::dev.caddyproxy.com skipped: the DEV_SITE repository variable is not true"
             fi
@@ -87,7 +84,7 @@ jobs:
             echo "stable=$(jq 'any(.channel == "stable")' <<<"$builds")"
             echo "dev=$(jq 'any(.channel == "dev")' <<<"$builds")"
           } >> "$GITHUB_OUTPUT"
-          jq -r '.[] | "- \(.channel): \(.ref) \(.url)"' <<<"$builds" >> "$GITHUB_STEP_SUMMARY"
+          jq -r --arg ref "$GITHUB_REF_NAME" '.[] | "- \(.channel): \($ref) \(.url)"' <<<"$builds" >> "$GITHUB_STEP_SUMMARY"
 
   build:
     name: Build (${{ matrix.channel }})
@@ -101,8 +98,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ matrix.ref }}
 
       - name: Set up Bun
         uses: ./.github/actions/setup-bun

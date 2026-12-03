@@ -68,9 +68,10 @@ It deploys twice. caddyproxy.com is built from the newest stable tag and moves o
 release; dev.caddyproxy.com is main's, rebuilt on every release including prereleases, and is
 pushed to the `dev-site` repository because a repository has one Pages site. It is off until the
 `DEV_SITE` repository variable is `true`, since that repository and its DNS do not exist yet. `SITE_URL` picks the
-domain at build time, and anything but caddyproxy.com is built `noindex`. A site fix that cannot
-wait for a release is a manual dispatch of `site.yml` on main, with `stable-source: main` to put
-main on caddyproxy.com. Steps more than one
+domain at build time, and anything but caddyproxy.com is built `noindex`. `site.yml` builds only
+the ref it is dispatched at - checking out another would let that ref seed main's cache - so release
+dispatches the stable site at the new tag, which the `github-pages` environment allows for `v*`. A
+site fix that cannot wait for a release is a manual dispatch on main with `target: stable`. Steps more than one
 workflow repeats live as composite actions in `.github/actions/`, which hold the Bun pin.
 
 ## The agent connects inwards
