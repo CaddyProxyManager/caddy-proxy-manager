@@ -349,6 +349,7 @@
       "building": "Rebuilding the Caddy image with {count, plural, one {# module} other {# modules}}. This can take several minutes.",
       "buildTimedOut": "Caddy image build failed; the running container was left untouched. The build was abandoned after {seconds}s.",
       "buildFailedOutput": "Caddy image build failed; the running container was left untouched. {detail}",
+      "buildChownFailed": "Caddy was built, but handing its volumes to {ids} failed, so it was not recreated. {detail}",
       "buildRecreateFailed": "Caddy was built, but recreating the container failed: {detail}",
       "buildUnhealthy": "Caddy was rebuilt but its health check reports \"{health}\". Check the Caddy container logs: a config that uses a removed module fails to load.",
       "buildApplied": "Caddy was rebuilt with the selected modules and is healthy.",

@@ -27,6 +27,7 @@ import {
   renderCaddyBuildOverride,
   renderL4PortsOverride,
   tail,
+  wantedCaddyIds,
   writeOverride,
 } from "./docker";
 import type { AgentConfig } from "./config";
@@ -428,6 +429,28 @@ export class Operations {
           error: detail,
         });
         return;
+      }
+
+      // Only on a change: the new image runs as PUID/PGID, the volumes still belong to the old IDs.
+      const ids = wantedCaddyIds();
+      const running = await this.docker.runningCaddyIds();
+      if (running !== null && running !== ids) {
+        console.log(`[agent] handing Caddy's volumes from ${running} to ${ids}`);
+        const chown = await this.docker.chownCaddyStorage(ids);
+        if (!chown.ok) {
+          const detail = tail(chown.output, 5);
+          this.store.setCaddyBuildStatus({
+            state: "failed",
+            ...said(
+              "buildChownFailed",
+              `Caddy was built, but handing its volumes to ${ids} failed, so it was not recreated. ${detail}`,
+              { ids, detail },
+            ),
+            triggeredAt,
+            error: detail,
+          });
+          return;
+        }
       }
 
       const up = await this.docker.recreateCaddy();

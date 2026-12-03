@@ -59,6 +59,7 @@ import {
   type DockerHost,
   managedServicesEnvFingerprint,
   tail,
+  wantedCaddyIds,
 } from "./docker";
 import { listCaddyCertificates, readCaddyCertificate } from "./certificates";
 import {
@@ -115,6 +116,8 @@ export class AgentLifecycle {
   private attempted: { l4Ports?: string[]; modules?: string[]; services?: string } = {};
   /** Caddy being started again after the agent's own shutdown stopped it; see `start`. */
   private caddyRestore: Promise<void> | null = null;
+  /** Caddy runs as other IDs than PUID/PGID ask for, which only a rebuild changes. */
+  private caddyIdsStale = false;
   /** The same for the managed services; awaited before a frame may stop them. */
   private servicesRestore: Promise<void> | null = null;
   private heartbeat: ReturnType<typeof setInterval> | null = null;
@@ -689,7 +692,7 @@ export class AgentLifecycle {
       const appliedModules = store.appliedCaddyModules() ?? [...SHIPPED_CADDY_MODULES];
       if (
         effectiveBuildMode(this.deps.config, store) === "agent" &&
-        !sameList(state.caddyModules, appliedModules) &&
+        (!sameList(state.caddyModules, appliedModules) || this.caddyIdsStale) &&
         !(retry && tried.modules && sameList(state.caddyModules, tried.modules))
       ) {
         operations.applyCaddyBuild(state.caddyModules);
@@ -970,6 +973,18 @@ export class AgentLifecycle {
       }
     } else {
       await this.adoptImageModules();
+      await this.checkCaddyIds();
+    }
+  }
+
+  /** The shipped image is built for 10000:10000, so a PUID/PGID in .env alone never reached it. */
+  private async checkCaddyIds(): Promise<void> {
+    if (this.deps.operations.isRunning("caddy-build")) return;
+    const running = await this.deps.docker.runningCaddyIds().catch(() => null);
+    const wanted = wantedCaddyIds();
+    this.caddyIdsStale = running !== null && running !== wanted;
+    if (this.caddyIdsStale) {
+      console.log(`[agent] Caddy runs as ${running}, PUID/PGID ask for ${wanted}; rebuilding`);
     }
   }
 

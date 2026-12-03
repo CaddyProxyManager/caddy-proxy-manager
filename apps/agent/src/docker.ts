@@ -24,6 +24,20 @@ export const BUILD_OVERRIDE_FILE = "docker-compose.caddy-build.yml";
 /** Written by docker/caddy/Dockerfile: the CADDY_MODULES the image was built with. */
 export const CADDY_MODULE_LIST_PATH = "/etc/caddy/caddy-modules.txt";
 
+/** The IDs docker/caddy/Dockerfile defaults to, and the shipped image's, whose USER was a name. */
+export const SHIPPED_CADDY_IDS = "10000:10000";
+
+/** A plausible id or "": anything else would fail the controller's status decoder whole. */
+export function numericId(value: string | undefined): string {
+  const trimmed = value?.trim() ?? "";
+  return /^\d{1,10}$/.test(trimmed) ? trimmed : "";
+}
+
+/** `uid:gid` Caddy's image is built with: compose's `${PUID:-10000}`, read the same way. */
+export function wantedCaddyIds(env: Record<string, string | undefined> = process.env): string {
+  return `${numericId(env.PUID) || "10000"}:${numericId(env.PGID) || "10000"}`;
+}
+
 export type CommandResult = { ok: boolean; exitCode: number; output: string; timedOut: boolean };
 
 const STALE_NETWORK = /network [0-9a-f]{12,64} not found/;
@@ -585,6 +599,49 @@ export class DockerHost {
     } catch {
       return [];
     }
+  }
+
+  /** `uid:gid` Caddy's container runs as; null when there is none or its user is not one we know. */
+  async runningCaddyIds(): Promise<string | null> {
+    const result = await run(
+      ["docker", "inspect", "--format", "{{.Config.User}}", this.config.caddyContainerName],
+      { timeoutSeconds: 15 },
+    );
+    if (!result.ok) return null;
+    const user = result.output.trim();
+    if (user === "caddy") return SHIPPED_CADDY_IDS;
+    return /^\d{1,10}:\d{1,10}$/.test(user) ? user : null;
+  }
+
+  /**
+   * A new volume takes its owner from the image, so one made under other IDs stays theirs after a
+   * rebuild. Root with CHOWN and DAC_READ_SEARCH alone, enough to walk Caddy's 0700 storage.
+   */
+  async chownCaddyStorage(ids: string, timeoutSeconds = 300): Promise<CommandResult> {
+    return this.runThrowaway(
+      "cpm-caddy-chown",
+      [
+        "--label",
+        "cpm.caddy-chown=1",
+        "--network",
+        "none",
+        "--cap-drop",
+        "ALL",
+        "--cap-add",
+        "CHOWN",
+        "--cap-add",
+        "DAC_READ_SEARCH",
+        "--security-opt",
+        "no-new-privileges",
+        "--user",
+        "0",
+        "--volumes-from",
+        this.config.caddyContainerName,
+      ],
+      ["chown", "-Rh", ids, "/data", "/config", "/logs"],
+      timeoutSeconds,
+      [],
+    );
   }
 
   /**

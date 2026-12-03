@@ -307,3 +307,53 @@ describe("what the agent recorded against what Docker has", () => {
     expect(store.appliedCaddyModules()).toEqual([...SHIPPED_CADDY_MODULES, BOUNCER]);
   });
 });
+
+// The shipped image is built for 10000:10000; only a rebuild makes Caddy run as PUID/PGID.
+describe("a PUID/PGID the running image was not built with", () => {
+  afterEach(() => {
+    delete process.env.PUID;
+    delete process.env.PGID;
+  });
+
+  function lifecycleRunningAs(ids: string, builds: string[][]) {
+    return new AgentLifecycle({
+      config: loadConfig(),
+      store,
+      docker: {
+        caddyRunning: async () => true,
+        readCaddyModuleList: async () => ({
+          state: "found" as const,
+          modules: [...SHIPPED_CADDY_MODULES],
+        }),
+        runningCaddyIds: async () => ids,
+      } as unknown as DockerHost,
+      operations: {
+        isRunning: () => false,
+        applyL4Ports: () => {},
+        applyCaddyBuild: (modules: string[]) => builds.push(modules),
+        applyManagedServices: () => {},
+        whenIdle: () => {},
+      } as unknown as Operations,
+    }) as unknown as { handle(event: unknown): Promise<void>; stop(): void };
+  }
+
+  const enabled = { ...desired(ON), caddyEnabled: true };
+
+  it("rebuilds Caddy with the modules it already has", async () => {
+    process.env.PUID = "1000";
+    process.env.PGID = "1000";
+    const builds: string[][] = [];
+    const lifecycle = lifecycleRunningAs("10000:10000", builds);
+    await lifecycle.handle({ type: "desired-state", state: enabled });
+    expect(builds).toEqual([[...SHIPPED_CADDY_MODULES]]);
+    lifecycle.stop();
+  });
+
+  it("leaves the default install alone", async () => {
+    const builds: string[][] = [];
+    const lifecycle = lifecycleRunningAs("10000:10000", builds);
+    await lifecycle.handle({ type: "desired-state", state: enabled });
+    expect(builds).toEqual([]);
+    lifecycle.stop();
+  });
+});

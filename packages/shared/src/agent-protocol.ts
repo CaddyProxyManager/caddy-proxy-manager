@@ -77,6 +77,7 @@ export const AGENT_STATUS_MESSAGES = [
   "building",
   "buildTimedOut",
   "buildFailedOutput",
+  "buildChownFailed",
   "buildRecreateFailed",
   "buildUnhealthy",
   "buildApplied",

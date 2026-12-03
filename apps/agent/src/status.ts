@@ -11,7 +11,7 @@ import { analyticsEnabled } from "./analytics/relay";
 import { checkLogAccess } from "./analytics/log-access";
 import { type AgentConfig, effectiveBuildMode } from "./config";
 import type { AgentStore } from "./db";
-import type { DockerHost } from "./docker";
+import { type DockerHost, numericId } from "./docker";
 import pkg from "../package.json";
 
 /** From the manifest, so there is one version to bump. */
@@ -22,12 +22,6 @@ type StatusDeps = {
   store: AgentStore;
   docker: DockerHost;
 };
-
-/** Only a plausible id: anything else would fail the controller's decoder and the whole report. */
-function numericId(value: string | undefined): string {
-  const trimmed = value?.trim() ?? "";
-  return /^\d{1,10}$/.test(trimmed) ? trimmed : "";
-}
 
 export async function buildStatus({ config, store, docker }: StatusDeps): Promise<AgentStatus> {
   return {

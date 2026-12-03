@@ -99,6 +99,7 @@ EXPOSE 80 443 2019
 ENV XDG_CONFIG_HOME=/config
 ENV XDG_DATA_HOME=/data
 
-USER caddy
+# Numeric, so the agent reads the IDs off the container and rebuilds when PUID/PGID differ.
+USER ${PUID}:${PGID}
 
 CMD ["caddy", "run", "--resume", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]

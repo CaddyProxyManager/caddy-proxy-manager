@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { SHIPPED_CADDY_MODULES } from "@cpm/shared";
 import { type AgentConfig, loadConfig } from "../src/config";
 import { AgentStore } from "../src/db";
 import {
@@ -13,6 +14,7 @@ import {
   managedServicesEnvFingerprint,
   renderCaddyBuildOverride,
   renderL4PortsOverride,
+  wantedCaddyIds,
 } from "../src/docker";
 import { Operations } from "../src/operations";
 
@@ -589,6 +591,102 @@ describe("operations", () => {
 
     expect(store.appliedL4Ports()).toEqual([]);
     expect(spawned.some((a) => a.includes("--force-recreate"))).toBe(false);
+  });
+});
+
+// PUID/PGID are build args, so the shipped image ran as 10000 whatever .env said (deploy#1).
+describe("Caddy's user", () => {
+  let store: AgentStore;
+  let operations: Operations;
+
+  beforeEach(() => {
+    store = new AgentStore(join(dir, "agent.db"));
+    operations = new Operations(config, store, new DockerHost(config));
+  });
+
+  afterEach(() => {
+    store.close();
+    delete process.env.PUID;
+    delete process.env.PGID;
+  });
+
+  it("follows compose's defaults, including the empty string it passes for an unset one", () => {
+    expect(wantedCaddyIds({})).toBe("10000:10000");
+    expect(wantedCaddyIds({ PUID: "", PGID: "" })).toBe("10000:10000");
+    expect(wantedCaddyIds({ PUID: "1000", PGID: "100" })).toBe("1000:100");
+    expect(wantedCaddyIds({ PUID: "1000; rm -rf /", PGID: "x" })).toBe("10000:10000");
+  });
+
+  it("reads the shipped image's named user as the IDs it was built with", async () => {
+    results.push({ exitCode: 0, stdout: "caddy\n" });
+    expect(await new DockerHost(config).runningCaddyIds()).toBe("10000:10000");
+    results.push({ exitCode: 0, stdout: "1000:1000\n" });
+    expect(await new DockerHost(config).runningCaddyIds()).toBe("1000:1000");
+    results.push({ exitCode: 1, stdout: "No such object" });
+    expect(await new DockerHost(config).runningCaddyIds()).toBeNull();
+  });
+
+  it("hands the volumes to the new IDs before recreating on them", async () => {
+    process.env.PUID = "1000";
+    process.env.PGID = "1000";
+    results.push({ exitCode: 0, stdout: "proj" }); // inspect (project)
+    results.push({ exitCode: 0 }); // build
+    results.push({ exitCode: 0, stdout: "caddy" }); // running user
+    results.push({ exitCode: 0, stdout: "sha256:abc" }); // Caddy's image
+    results.push({ exitCode: 0 }); // create
+    results.push({ exitCode: 0 }); // start
+    results.push({ exitCode: 0, stdout: "0" }); // wait
+
+    operations.applyCaddyBuild([...SHIPPED_CADDY_MODULES]);
+    await Bun.sleep(100);
+
+    const chown = spawned.findIndex((a) => a.includes("create") && a.includes("chown"));
+    const up = spawned.findIndex((a) => a[1] === "compose" && a.includes("up"));
+    expect(chown).toBeGreaterThan(-1);
+    expect(up).toBeGreaterThan(chown);
+    const create = spawned[chown];
+    expect(create.slice(create.indexOf("--entrypoint"))).toEqual([
+      "--entrypoint",
+      "chown",
+      "sha256:abc",
+      "-Rh",
+      "1000:1000",
+      "/data",
+      "/config",
+      "/logs",
+    ]);
+    expect(create[create.indexOf("--user") + 1]).toBe("0");
+    expect(create[create.indexOf("--volumes-from") + 1]).toBe(config.caddyContainerName);
+  });
+
+  it("leaves the volumes alone when the IDs did not change", async () => {
+    results.push({ exitCode: 0, stdout: "proj" });
+    results.push({ exitCode: 0 });
+    results.push({ exitCode: 0, stdout: "10000:10000" });
+
+    operations.applyCaddyBuild([...SHIPPED_CADDY_MODULES]);
+    await Bun.sleep(100);
+
+    expect(spawned.some((a) => a.includes("chown"))).toBe(false);
+    expect(spawned.some((a) => a[1] === "compose" && a.includes("up"))).toBe(true);
+  });
+
+  it("does not recreate Caddy when the volumes could not be handed over", async () => {
+    process.env.PUID = "1000";
+    results.push({ exitCode: 0, stdout: "proj" });
+    results.push({ exitCode: 0 });
+    results.push({ exitCode: 0, stdout: "caddy" });
+    results.push({ exitCode: 0, stdout: "sha256:abc" });
+    results.push({ exitCode: 0 });
+    results.push({ exitCode: 0 });
+    results.push({ exitCode: 0, stdout: "1" }); // wait: chown failed
+
+    operations.applyCaddyBuild([...SHIPPED_CADDY_MODULES]);
+    await Bun.sleep(100);
+
+    expect(spawned.some((a) => a[1] === "compose" && a.includes("up"))).toBe(false);
+    expect(store.caddyBuildStatus().messageCode).toBe("buildChownFailed");
+    expect(store.appliedCaddyModules()).toBeNull();
   });
 });
 
