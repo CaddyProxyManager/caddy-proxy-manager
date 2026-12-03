@@ -13,7 +13,7 @@
     },
     "apps/agent": {
       "name": "@cpm/agent",
-      "version": "4.0.0-rc.13",
+      "version": "4.0.0-rc.14",
       "dependencies": {
         "@cpm/shared": "workspace:*",
         "maxmind": "^5.1.0",
@@ -26,7 +26,7 @@
     },
     "apps/controller": {
       "name": "@cpm/controller",
-      "version": "4.0.0-rc.13",
+      "version": "4.0.0-rc.14",
       "dependencies": {
         "@astryxdesign/core": "^0.7.17",
         "@astryxdesign/theme-neutral": "^0.7.17",
@@ -124,7 +124,7 @@
     },
     "packages/shared": {
       "name": "@cpm/shared",
-      "version": "4.0.0-rc.13",
+      "version": "4.0.0-rc.14",
     },
   },
   "trustedDependencies": [
