@@ -3,9 +3,11 @@
 Everything needed to run [Caddy Proxy Manager](https://caddyproxy.com/) with Docker Compose, one
 commit per release. The images are pinned to that release, so nothing moves until you pull.
 
-This repository is generated from each release of
-[CaddyProxyManager/caddy-proxy-manager](https://github.com/CaddyProxyManager/caddy-proxy-manager).
-Report issues and send changes there.
+> [!IMPORTANT]
+> **Report issues and send changes to
+> [CaddyProxyManager/caddy-proxy-manager](https://github.com/CaddyProxyManager/caddy-proxy-manager/issues),
+> not here.** This repository is generated from each release of that one, so a change made here
+> is overwritten by the next release.
 
 ## Install
 
