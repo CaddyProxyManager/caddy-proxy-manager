@@ -199,8 +199,7 @@ export function overridePresetDirectives(sessionId: number, ruleIds: readonly nu
  * The route the host gets while a session runs: the tester's address meets the same WAF in
  * detection, logging every transaction a rule marked whatever the response status (the
  * recommended config logs only 4xx and 5xx, and a detected request answers 200); everyone else
- * meets the handler as built. Matched on `client_ip`, which honours the server's trusted
- * proxies, where Coraza's REMOTE_ADDR is the peer.
+ * meets the handler as built. Matched on `client_ip`, which honours the server's trusted proxies.
  */
 export function wafOverrideRoute(
   handler: Record<string, unknown>,

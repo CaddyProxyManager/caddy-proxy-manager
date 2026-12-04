@@ -75,12 +75,13 @@ is enough.
   `/api/../admin` is never taken for `/api/`. A regex is an [RE2](https://github.com/google/re2/wiki/Syntax)
   pattern matched against that same normalised path, unanchored unless you add `^` and `$`; it
   cannot hold spaces (use `\s`), quotes, lookarounds or backreferences.
-- **Variable**, optional - the part of the request the rules skip, such as `ARGS:content` or
-  `REQUEST_COOKIES:session`. Pick the collection from the list, which says what each one holds,
-  and name one member of it if you like. The rules keep checking everything else. A WAF event
-  shows the variable a rule matched in, which is the one to pick.
+- **Variable**, optional - the part of the request the rules stop checking, such as
+  `ARGS:content` or `REQUEST_COOKIES:session`. Use the variable shown on the WAF event, and name
+  one member of the collection if you like. The rules keep checking everything else.
 - **Client IPs or subnets**, optional - only requests from one of these IPv4 or IPv6 addresses
-  or CIDR ranges, one per line. They are compared with the address the connection comes from.
+  or CIDR ranges, one per line. They are compared with the client IP Caddy resolves, so behind a
+  CDN or load balancer add its ranges under **Settings → Network → Trusted proxies**; without them
+  the proxy's address is what gets matched.
 - **Reason** - why they misfire there. The author and time are recorded with it.
 
 **WAF → Exclusions** lists them, with an **Add** button. Click a row to edit it; the editor has

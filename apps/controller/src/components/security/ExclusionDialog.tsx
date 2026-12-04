@@ -12,7 +12,11 @@ import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/Stack";
 import { useTranslations } from "next-intl";
 import { AppDialog } from "@/components/ui/AppDialog";
-import { saveWafExclusionAction } from "@/src/app/(dashboard)/waf/actions";
+import { Link } from "@astryxdesign/core/Link";
+import {
+  saveWafExclusionAction,
+  trustedProxiesConfiguredAction,
+} from "@/src/app/(dashboard)/waf/actions";
 import {
   DASHBOARD_EXCLUSION_HOST_ID,
   ExclusionInputError,
@@ -110,6 +114,8 @@ export function ExclusionDialog({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Null until known, so nothing flashes while it loads.
+  const [proxiesTrusted, setProxiesTrusted] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!draft) return;
@@ -129,6 +135,19 @@ export function ExclusionDialog({
     setReason(draft.reason);
     setError(null);
   }, [draft]);
+
+  const isOpen = draft !== null;
+  useEffect(() => {
+    if (!isOpen) return;
+    let live = true;
+    trustedProxiesConfiguredAction().then(
+      (configured) => live && setProxiesTrusted(configured),
+      () => live && setProxiesTrusted(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [isOpen]);
 
   const variableDescriptions: Record<TargetCollection, string> = {
     ARGS: t("exclusionVariableArgs"),
@@ -384,6 +403,17 @@ export function ExclusionDialog({
               : undefined
           }
         />
+        {proxiesTrusted === false && splitExclusionList(clientIps).length > 0 && (
+          <Banner
+            role="status"
+            status="warning"
+            title={t("exclusionNoTrustedProxiesTitle")}
+            description={t("exclusionNoTrustedProxiesDescription")}
+            endContent={
+              <Link href="/settings/network#trusted-proxies">{tCommon("configure")}</Link>
+            }
+          />
+        )}
         <TextArea
           label={tCommon("reason")}
           placeholder={t("exclusionReasonPlaceholder")}

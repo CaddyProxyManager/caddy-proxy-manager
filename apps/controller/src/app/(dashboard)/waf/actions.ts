@@ -13,6 +13,7 @@ import {
 import type { WafExclusionInput } from "@/src/lib/models/waf-exclusions";
 import { getProxyHost } from "@/src/lib/models/proxy-hosts";
 import { wafWithEnabled } from "@/src/lib/security/waf-hosts";
+import { getTrustedProxiesSettings } from "@/src/lib/settings";
 import { submitOrApply } from "@/src/lib/approvals";
 import { ChangeSubmitted } from "@/src/lib/approvals/submitted";
 import {
@@ -342,6 +343,18 @@ export async function saveWafExclusionAction(
   } catch (error) {
     unstable_rethrow(error);
     return failure(error, "exclusionSaveFailed");
+  }
+}
+
+/** Whether client-IP exclusions see the real client behind a proxy; null when it cannot be told. */
+export async function trustedProxiesConfiguredAction(): Promise<boolean | null> {
+  try {
+    await requireCan("security:write");
+    const settings = await getTrustedProxiesSettings();
+    return (settings?.ranges ?? []).some((range) => range.trim() !== "");
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
   }
 }
 

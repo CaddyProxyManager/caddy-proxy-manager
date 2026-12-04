@@ -33,7 +33,10 @@ export type WafExclusionRule = {
   /** Any one matching is enough; empty is every path. */
   paths: WafExclusionPath[];
   target: string | null;
-  /** Addresses or CIDR ranges REMOTE_ADDR must match one of; empty is every client. */
+  /**
+   * Addresses or CIDR ranges REMOTE_ADDR must match one of; empty is every client. coraza-caddy
+   * >= 2.6 fills REMOTE_ADDR from Caddy's client_ip, so the server's trusted proxies apply.
+   */
   clientIps: string[];
 };
 
