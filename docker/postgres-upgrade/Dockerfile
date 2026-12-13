@@ -1,6 +1,6 @@
 # One-shot: moves the bundled database from PostgreSQL 18 to 19 in place, before `postgres` starts.
 # docker-compose.yml runs it ahead of every start; on a volume with nothing to upgrade it exits at once.
-FROM postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+FROM postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
 
 # pg_upgrade needs the old major's server binaries next to the new one's.
 RUN apk add --no-cache postgresql18

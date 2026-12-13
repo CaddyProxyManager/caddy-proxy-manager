@@ -7,8 +7,7 @@
 import type { User } from "../models/user";
 
 export type AccountDisabledReason =
-  | { by: "administrator" }
-  | { by: "failedSignIns"; failures: number };
+  { by: "administrator" } | { by: "failedSignIns"; failures: number };
 
 export async function tellOwnerAccountDisabled(
   user: Pick<User, "email">,

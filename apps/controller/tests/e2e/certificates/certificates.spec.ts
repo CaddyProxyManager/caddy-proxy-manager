@@ -119,9 +119,11 @@ test.describe('Certificates', () => {
         .click();
 
       const acmeTab = page.getByRole('main');
-      // The domain also sits in the hidden mobile card and the row's closed tooltip.
+      // The domain also sits in the hidden mobile card and the row's tooltip description.
       const acmeTable = acmeTab.getByRole('table');
-      await expect(acmeTable.getByText(`*.${domain}`)).toBeVisible({ timeout: 5_000 });
+      await expect(acmeTable.getByText(`*.${domain}`).filter({ visible: true })).toBeVisible({
+        timeout: 5_000,
+      });
       await expect(acmeTable.getByText(`sub.${domain}`)).not.toBeVisible({ timeout: 5_000 });
     } finally {
       if (subHostId) await page.request.delete(`${API}/proxy-hosts/${subHostId}`, { headers });

@@ -263,7 +263,7 @@ const FILE_OR_EXEC_OPERATOR =
 const CRS_DATA_OPERATORS = ["pmFromFile", "pmf", "ipMatchFromFile", "ipMatchF"];
 const CRS_DATA_FILE_PREFIX = "@owasp_crs/";
 /**
- * The *.data files under rules/@owasp_crs in coraza-coreruleset v4.25.0, which docker/caddy/go.mod
+ * The *.data files under rules/@owasp_crs in coraza-coreruleset/crs v4.30.0, which docker/caddy/go.mod
  * pins. With the CRS loaded Coraza serves `@owasp_crs/<name>` from it; a name it lacks fails the
  * load, and Caddy then refuses the whole config.
  */
@@ -278,7 +278,6 @@ const CRS_DATA_FILES = new Set(
     "php-function-names-933150.data",
     "php-variables.data",
     "restricted-files.data",
-    "restricted-upload.data",
     "ruby-errors.data",
     "scanners-user-agents.data",
     "sql-errors.data",

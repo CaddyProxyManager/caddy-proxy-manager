@@ -16,11 +16,7 @@ import {
 } from "./seclang";
 
 export type SeclangTermKind =
-  | "directives"
-  | "variables"
-  | "operators"
-  | "actions"
-  | "transformations";
+  "directives" | "variables" | "operators" | "actions" | "transformations";
 
 /** Allowed first, then the ones the directive policy flags as risky. */
 export const SECLANG_DIRECTIVES = [
@@ -250,13 +246,7 @@ export const SECLANG_TERMS: Record<SeclangTermKind, readonly string[]> = {
 };
 
 export type OperatorFamily =
-  | "text"
-  | "pattern"
-  | "number"
-  | "address"
-  | "detection"
-  | "validation"
-  | "constant";
+  "text" | "pattern" | "number" | "address" | "detection" | "validation" | "constant";
 
 /** What kind of test each operator runs, for the tag beside it. */
 export const OPERATOR_FAMILIES: Record<string, OperatorFamily> = lookupTable({

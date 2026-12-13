@@ -34,7 +34,7 @@ require (
 	github.com/caddy-dns/namecheap v1.0.0
 	github.com/caddy-dns/netcup v1.0.0
 	github.com/caddy-dns/njalla v1.0.0
-	github.com/caddy-dns/ovh v1.1.0
+	github.com/caddy-dns/ovh v1.1.1
 	github.com/caddy-dns/porkbun v0.3.1
 	github.com/caddy-dns/rfc2136 v1.0.0
 	github.com/caddy-dns/route53 v1.6.3
@@ -42,7 +42,7 @@ require (
 	github.com/caddy-dns/vultr v0.0.0-20250723121531-55bf3e9768be
 	github.com/caddyserver/cache-handler v0.17.0
 	github.com/caddyserver/caddy/v2 v2.11.9
-	github.com/corazawaf/coraza-caddy/v2 v2.6.2
+	github.com/corazawaf/coraza-caddy/v2 v2.7.0
 	github.com/darkweak/storages/badger/caddy v0.0.23
 	github.com/darkweak/storages/etcd/caddy v0.0.23
 	github.com/darkweak/storages/otter/caddy v0.0.23
@@ -53,7 +53,7 @@ require (
 	github.com/mholt/caddy-dynamicdns v0.0.0-20260805195708-67d107a42c02
 	github.com/mholt/caddy-l4 v0.1.3
 	github.com/mholt/caddy-ratelimit v0.1.1-0.20260612195517-5625512f24f6
-	github.com/tailscale/caddy-tailscale v0.0.0-20260826180304-de41b249af4f
+	github.com/tailscale/caddy-tailscale v0.0.0-20261209051128-6aee672bb174
 )
 
 require (
@@ -102,7 +102,8 @@ require (
 	github.com/chzyer/readline v1.5.1 // indirect
 	github.com/cloudflare/circl v1.6.5 // indirect
 	github.com/coder/websocket v1.8.15 // indirect
-	github.com/corazawaf/coraza-coreruleset/v4 v4.25.0 // indirect
+	github.com/corazawaf/coraza-coreruleset/coraza/v3 v3.8.1 // indirect
+	github.com/corazawaf/coraza-coreruleset/crs/v4 v4.30.0 // indirect
 	github.com/corazawaf/coraza/v3 v3.8.1 // indirect
 	github.com/corazawaf/libinjection-go v0.3.3 // indirect
 	github.com/coreos/go-oidc/v3 v3.21.0 // indirect
@@ -221,7 +222,7 @@ require (
 	github.com/libdns/namecheap v1.0.0 // indirect
 	github.com/libdns/netcup v1.0.0 // indirect
 	github.com/libdns/njalla v1.0.0 // indirect
-	github.com/libdns/ovh v1.1.0 // indirect
+	github.com/libdns/ovh v1.1.1 // indirect
 	github.com/libdns/porkbun v1.0.1 // indirect
 	github.com/libdns/rfc2136 v1.0.0 // indirect
 	github.com/libdns/route53 v1.6.3 // indirect
@@ -247,7 +248,7 @@ require (
 	github.com/oklog/ulid/v2 v2.1.2 // indirect
 	github.com/oschwald/geoip2-golang v1.13.0 // indirect
 	github.com/oschwald/maxminddb-golang v1.13.1 // indirect
-	github.com/ovh/go-ovh v1.7.0 // indirect
+	github.com/ovh/go-ovh v1.10.0 // indirect
 	github.com/pbnjay/memory v0.0.0-20210728143218-7b4eea64cf58 // indirect
 	github.com/petar-dambovaliev/aho-corasick v0.0.0-20250424160509-463d218d4745 // indirect
 	github.com/pierrec/lz4/v4 v4.1.29 // indirect
@@ -339,15 +340,15 @@ require (
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	go4.org/mem v0.0.0-20240501181205-ae6ca9944745 // indirect
 	go4.org/netipx v0.0.0-20260823151212-3075585bcbeb // indirect
-	golang.org/x/crypto v0.58.0 // indirect
+	golang.org/x/crypto v0.60.0 // indirect
 	golang.org/x/crypto/x509roots/fallback v0.0.0-20261030153154-30a33513ff6d // indirect
 	golang.org/x/exp v0.0.0-20260908205506-85c1c2202aba // indirect
-	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/oauth2 v0.37.0 // indirect
-	golang.org/x/sync v0.24.0 // indirect
-	golang.org/x/sys v0.49.0 // indirect
-	golang.org/x/term v0.47.0 // indirect
-	golang.org/x/text v0.43.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/term v0.48.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
 	golang.zx2c4.com/wintun v0.0.0-20230126152724-0fa3db229ce2 // indirect
 	golang.zx2c4.com/wireguard/windows v1.0.1 // indirect

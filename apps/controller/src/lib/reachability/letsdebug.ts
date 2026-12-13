@@ -11,9 +11,7 @@ const TOTAL_MS = 60_000;
 
 export type LetsDebugProblem = { name: string; severity: string; explanation: string };
 export type LetsDebugResult =
-  | { state: "done"; problems: LetsDebugProblem[] }
-  | { state: "unavailable" }
-  | { state: "offline" };
+  { state: "done"; problems: LetsDebugProblem[] } | { state: "unavailable" } | { state: "offline" };
 
 export async function askLetsDebug(domain: string): Promise<LetsDebugResult> {
   if (!(await outboundAllowed("letsdebug"))) return { state: "offline" };

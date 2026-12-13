@@ -13,11 +13,11 @@
   },
   "dependencies": {
     "@cpm/shared": "workspace:*",
-    "maxmind": "^5.1.0",
-    "yargs": "^18.2.0"
+    "maxmind": "^5.1.1",
+    "yargs": "^18.2.1"
   },
   "devDependencies": {
     "@types/yargs": "^17.0.35",
-    "fast-check": "^4.10.2"
+    "fast-check": "^4.11.0"
   }
 }

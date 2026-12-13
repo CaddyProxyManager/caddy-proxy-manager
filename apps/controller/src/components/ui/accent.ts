@@ -5,16 +5,7 @@
  */
 
 export type Hue =
-  | "blue"
-  | "cyan"
-  | "gray"
-  | "green"
-  | "orange"
-  | "pink"
-  | "purple"
-  | "red"
-  | "teal"
-  | "yellow";
+  "blue" | "cyan" | "gray" | "green" | "orange" | "pink" | "purple" | "red" | "teal" | "yellow";
 
 export const ACCENTS: Record<Hue, { edge: string; text: string }> = {
   blue: { edge: "border-l-2 border-l-blue-ring", text: "text-blue-number" },

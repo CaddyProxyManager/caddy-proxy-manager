@@ -10,10 +10,7 @@ export const TWO_FACTOR_SETUP_PATH = "/two-factor-setup";
 export const TWO_FACTOR_SETUP_REQUIRED = "TWO_FACTOR_SETUP_REQUIRED";
 
 type TwoFactorErrorKey =
-  | "invalidSecondFactor"
-  | "secondFactorExpired"
-  | "secondFactorLocked"
-  | "tooManyLoginAttempts";
+  "invalidSecondFactor" | "secondFactorExpired" | "secondFactorLocked" | "tooManyLoginAttempts";
 
 export function twoFactorError(error: { status?: number; code?: string }): {
   key: TwoFactorErrorKey;

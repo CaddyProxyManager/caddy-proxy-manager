@@ -22,9 +22,7 @@ type EventType = "notice" | "problem" | "recovery";
 
 /** Built from the event that raised it, e.g. to name the agent again; null for none. */
 export type Recovery =
-  | NotificationEvent
-  | null
-  | ((raised: NotificationEvent | undefined) => NotificationEvent | null);
+  NotificationEvent | null | ((raised: NotificationEvent | undefined) => NotificationEvent | null);
 
 const iso = (ms: number) => new Date(ms).toISOString();
 

@@ -10,8 +10,7 @@ export type DirectoryChoice = { id: string; name: string };
 const LOCAL_ACCOUNT_CHOICE = "local";
 
 export type SignInSource =
-  | { kind: "local"; directoryId?: undefined }
-  | { kind: "directory"; directoryId?: string };
+  { kind: "local"; directoryId?: undefined } | { kind: "directory"; directoryId?: string };
 
 /**
  * Where the password goes. With one directory the server decides (local account first), so the

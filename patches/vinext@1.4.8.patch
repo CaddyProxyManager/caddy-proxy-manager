@@ -1,8 +1,8 @@
 diff --git a/dist/server/request-pipeline.js b/dist/server/request-pipeline.js
-index 97a393c..8d7427f 100644
+index 2b02042..5f8e8b1 100644
 --- a/dist/server/request-pipeline.js
 +++ b/dist/server/request-pipeline.js
-@@ -393,6 +393,8 @@ function cloneRequestWithHeaders(request, headers) {
+@@ -395,6 +395,8 @@ function cloneRequestWithHeaders(request, headers) {
  	let cloned;
  	try {
  		cloned = new Request(request, { headers });
@@ -11,7 +11,7 @@ index 97a393c..8d7427f 100644
  	} catch {
  		const init = {
  			method: request.method,
-@@ -449,6 +451,7 @@ function cloneRequestWithUrl(request, url) {
+@@ -451,6 +453,7 @@ function cloneRequestWithUrl(request, url) {
  	let cloned;
  	try {
  		cloned = new Request(url, request);

@@ -18,10 +18,7 @@ export const CONSOLE_SSO_SUBJECT = "sso-enforcement";
 
 /** Signed in, so one command's signature is refused by another's route. */
 export type ConsoleCommandPurpose =
-  | "reset-2fa"
-  | "enable-user"
-  | "lift-mfa-policy"
-  | "lift-sso-enforcement";
+  "reset-2fa" | "enable-user" | "lift-mfa-policy" | "lift-sso-enforcement";
 
 /** Short: the command and the server share one machine. */
 export const CONSOLE_COMMAND_MAX_AGE_MS = 60_000;

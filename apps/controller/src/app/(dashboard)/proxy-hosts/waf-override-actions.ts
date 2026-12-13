@@ -40,8 +40,7 @@ function revalidate(hostId: number) {
 }
 
 type WafOverrideStateResult =
-  | { status: "success"; session: WafOverrideSession | null }
-  | { status: "error"; message: string };
+  { status: "success"; session: WafOverrideSession | null } | { status: "error"; message: string };
 
 /** The host's latest session, for the panel's poll while one runs. */
 export async function wafOverrideStateAction(hostId: number): Promise<WafOverrideStateResult> {
@@ -56,8 +55,7 @@ export async function wafOverrideStateAction(hostId: number): Promise<WafOverrid
 }
 
 type WafOverrideResultState =
-  | { status: "success"; result: WafOverrideResult }
-  | { status: "error"; message: string };
+  { status: "success"; result: WafOverrideResult } | { status: "error"; message: string };
 
 export async function wafOverrideResultAction(
   hostId: number,

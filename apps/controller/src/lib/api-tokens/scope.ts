@@ -31,9 +31,7 @@ export const TOKEN_SCOPE_KINDS = ["full", "read", "custom"] as const;
 export type TokenScopeKind = (typeof TOKEN_SCOPE_KINDS)[number];
 
 export type TokenScope =
-  | { kind: "full" }
-  | { kind: "read" }
-  | { kind: "custom"; permissions: TokenPermission[] };
+  { kind: "full" } | { kind: "read" } | { kind: "custom"; permissions: TokenPermission[] };
 
 export const FULL_SCOPE: TokenScope = { kind: "full" };
 

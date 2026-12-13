@@ -74,6 +74,6 @@ describe('CRS tuning', () => {
 
   it('names the rule set docker/caddy/go.mod pins', () => {
     const goMod = readFileSync(join(process.cwd(), '../../docker/caddy/go.mod'), 'utf8');
-    expect(goMod).toContain(`github.com/corazawaf/coraza-coreruleset/v4 v${CRS_VERSION}`);
+    expect(goMod).toContain(`github.com/corazawaf/coraza-coreruleset/crs/v4 v${CRS_VERSION}`);
   });
 });

@@ -1205,14 +1205,10 @@ function withLocationAccess(
 }
 
 type PathAuthMode =
-  | { type: "protected"; paths: string[] }
-  | { type: "excluded"; paths: string[] }
-  | { type: "full" };
+  { type: "protected"; paths: string[] } | { type: "excluded"; paths: string[] } | { type: "full" };
 
 type MtlsPathMode =
-  | { type: "protected"; paths: string[] }
-  | { type: "excluded"; paths: string[] }
-  | { type: "full" };
+  { type: "protected"; paths: string[] } | { type: "excluded"; paths: string[] } | { type: "full" };
 
 function resolvePathAuthMode(
   protectedPaths?: string[] | null,

@@ -6,13 +6,7 @@
 import { flatTokensToLines, tokenize, type TokenLine } from "@astryxdesign/core/CodeBlock";
 
 export type CodeEditorLanguage =
-  | "json"
-  | "bash"
-  | "caddyfile"
-  | "dockerfile"
-  | "html"
-  | "seclang"
-  | "plaintext";
+  "json" | "bash" | "caddyfile" | "dockerfile" | "html" | "seclang" | "plaintext";
 
 /** Names, so not translated; plain text is described in words, from the catalog in CodeEditor. */
 export const LANGUAGE_LABELS: Record<Exclude<CodeEditorLanguage, "plaintext">, string> = {

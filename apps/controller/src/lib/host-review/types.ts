@@ -80,5 +80,4 @@ export type HostChangePreview = {
 };
 
 export type HostPreviewResult =
-  | { ok: true; preview: HostChangePreview; approval?: boolean }
-  | { ok: false; message: string };
+  { ok: true; preview: HostChangePreview; approval?: boolean } | { ok: false; message: string };

@@ -47,7 +47,7 @@ RUN case "$TARGETARCH" in \
 # The binary carries its own musl-linked Bun, which still loads libgcc and libstdc++. node_modules
 # is installed on Debian, so a native addon in it must ship a musl build too: today only sharp
 # (next's optional dependency) does, and nothing imports it.
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runner
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runner
 ARG PUID=10001
 ARG PGID=10001
 
@@ -89,7 +89,7 @@ LABEL org.opencontainers.image.title="Caddy Proxy Manager Web Dashboard" \
       org.opencontainers.image.url="https://github.com/CaddyProxyManager/caddy-proxy-manager" \
       org.opencontainers.image.source="https://github.com/CaddyProxyManager/caddy-proxy-manager" \
       org.opencontainers.image.documentation="https://caddyproxy.com/" \
-      org.opencontainers.image.base.name="docker.io/library/alpine:3.24"
+      org.opencontainers.image.base.name="docker.io/library/alpine:3.25"
 
 EXPOSE 3000
 USER cpm

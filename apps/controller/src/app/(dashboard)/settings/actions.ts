@@ -2949,9 +2949,7 @@ export async function unpairAgentAction(formData: FormData): Promise<ActionResul
 }
 
 export type RepairAgentResult =
-  | { kind: "code"; code: string; expiresAt: number }
-  | { kind: "bootstrap" }
-  | { kind: "failed" };
+  { kind: "code"; code: string; expiresAt: number } | { kind: "bootstrap" } | { kind: "failed" };
 
 /**
  * Recovery for a lost or undecryptable secret. The bundled agent gets a bootstrap token bound to

@@ -43,12 +43,7 @@ export type CrsRegistryEntry = {
  * plugin is not tested yet.
  */
 export type CrsUnsupportedReason =
-  | "files"
-  | "engine"
-  | "compile"
-  | "ruleIds"
-  | "noRules"
-  | "directives";
+  "files" | "engine" | "compile" | "ruleIds" | "noRules" | "directives";
 
 type CrsPluginRelease = {
   version: string;
@@ -376,8 +371,7 @@ const REJECTION_REASON: [string, CrsUnsupportedReason][] = [
 ];
 
 export type CrsPluginSupport =
-  | { supported: true }
-  | { supported: false; reason: CrsUnsupportedReason; error: DomainError };
+  { supported: true } | { supported: false; reason: CrsUnsupportedReason; error: DomainError };
 
 /**
  * Fetches `version` and runs the same checks an install does, returning a verdict instead of

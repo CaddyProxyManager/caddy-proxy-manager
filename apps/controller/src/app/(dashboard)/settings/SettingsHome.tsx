@@ -27,10 +27,7 @@ type Props = {
 
 /** Colour alone is invisible to a screen reader, so each dot gets a catalog label. */
 type StatusLabelKey =
-  | "homeStatusHealthy"
-  | "homeStatusAttention"
-  | "homeStatusUnset"
-  | "homeStatusEnv";
+  "homeStatusHealthy" | "homeStatusAttention" | "homeStatusUnset" | "homeStatusEnv";
 
 const STATUS_TOKEN: Record<
   SectionHealth["status"],

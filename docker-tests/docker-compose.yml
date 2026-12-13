@@ -90,7 +90,7 @@ services:
 
   # dnsmasq forwards dyn.cpm.test here. No healthcheck: the image has nothing to run one with.
   coredns:
-    image: coredns/coredns:1.14.7@sha256:7efd3c635b03efd68c4e8398fc45f0d993d0e9ab016f72c1cefb0fd6d01aa286
+    image: coredns/coredns:1.15.0@sha256:0a9d8c8ddf34347eb59aad9a8784f0710de88d6d112726d11d271f9bc6daca26
     container_name: cpm-test-coredns
     command: ["-conf", "/etc/coredns/Corefile"]
     volumes:
@@ -344,7 +344,7 @@ services:
   # ── Bot challenge ───────────────────────────────────────────────────────
   # Anubis in subrequest mode (TARGET a space), as bot-challenge.mdx tells operators to run it.
   anubis:
-    image: ghcr.io/techarohq/anubis:v1.27.0
+    image: ghcr.io/techarohq/anubis:v1.29.0
     container_name: cpm-test-anubis
     environment:
       TARGET: " "
@@ -431,7 +431,7 @@ services:
   # never reaches Headscale. This gives Caddy's namespace one, on-link through its only interface,
   # as any deployment has. Nothing leaves: the network is still internal.
   caddy-route:
-    image: alpine:3.24
+    image: alpine:3.25
     container_name: cpm-test-caddy-route
     network_mode: service:caddy
     cap_add:
@@ -512,7 +512,7 @@ services:
       retries: 20
 
   authentik-server:
-    image: ghcr.io/goauthentik/server:2026.8.3@sha256:ab9b4e8cc4ab3f8d1198d2db6aeea66bafea1963b3f2843589e0d163f97d9849
+    image: ghcr.io/goauthentik/server:2026.11.0@sha256:2621c13c611ef730d1c8bbc807bd4d7e2e786738347352f1c9cc05dcbd005398
     container_name: cpm-test-authentik-server
     command: server
     environment: &authentik-env
@@ -535,7 +535,7 @@ services:
         ipv4_address: 172.28.0.58
 
   authentik-worker:
-    image: ghcr.io/goauthentik/server:2026.8.3@sha256:ab9b4e8cc4ab3f8d1198d2db6aeea66bafea1963b3f2843589e0d163f97d9849
+    image: ghcr.io/goauthentik/server:2026.11.0@sha256:2621c13c611ef730d1c8bbc807bd4d7e2e786738347352f1c9cc05dcbd005398
     container_name: cpm-test-authentik-worker
     command: worker
     environment: *authentik-env
@@ -550,7 +550,7 @@ services:
   # Two SMTP servers with the rig CA's certificate: STARTTLS required with credentials, and
   # implicit TLS. Each keeps what it received behind its own API on :8025.
   mailpit:
-    image: axllent/mailpit:v1.31.4@sha256:b68349e3a014b90c5610bfb26b2ae36f3892d7b8cf25ee140c6c71c98d2fcf48
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     container_name: cpm-test-mailpit
     environment:
       MP_SMTP_TLS_CERT: /certs/mailpit.crt.pem
@@ -575,7 +575,7 @@ services:
       retries: 20
 
   mailpit-tls:
-    image: axllent/mailpit:v1.31.4@sha256:b68349e3a014b90c5610bfb26b2ae36f3892d7b8cf25ee140c6c71c98d2fcf48
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     container_name: cpm-test-mailpit-tls
     environment:
       MP_SMTP_TLS_CERT: /certs/mailpit.crt.pem
@@ -761,7 +761,7 @@ services:
   # The HTTP cache's storage, for agent-tests/78-http-cache.
   redis:
     profiles: ["agent"]
-    image: redis:8-alpine@sha256:3811787313eba226a2ef38658c6ccb91cd5e110edc89c37767de373120a0e5a0
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     container_name: cpm-test-redis
     networks:
       cpm-test:

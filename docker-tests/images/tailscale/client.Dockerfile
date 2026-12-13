@@ -1,4 +1,4 @@
-FROM tailscale/tailscale:v1.102.5@sha256:c507f3a2a6ab1cabd8d809b98edeb41edbd5c3fb6ad9632ffd098b4c7d0b4065
+FROM tailscale/tailscale:v1.106.5@sha256:9119cc18a8d35d208f30dab95072c4311516c05f2419bc58b6f380008d10b387
 COPY client-start.sh /usr/local/bin/client-start.sh
 RUN chmod +x /usr/local/bin/client-start.sh
 ENTRYPOINT ["/usr/local/bin/client-start.sh"]

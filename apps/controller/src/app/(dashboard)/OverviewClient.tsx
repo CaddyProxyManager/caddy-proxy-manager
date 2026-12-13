@@ -130,12 +130,7 @@ const INTERVALS = ["1h", "12h", "24h", "7d", "30d"] as const;
 type Interval = (typeof INTERVALS)[number];
 
 type MetricKey =
-  | "requests"
-  | "serverEvents"
-  | "serverErrors"
-  | "clientErrors"
-  | "bandwidth"
-  | "blocked";
+  "requests" | "serverEvents" | "serverErrors" | "clientErrors" | "bandwidth" | "blocked";
 
 /**
  * `filter` and `series` come from the same window, so a tile's number, line and rows agree.

@@ -147,8 +147,7 @@ export type CrsRegistryOverview = {
 };
 
 export type CrsRegistryListing =
-  | ({ status: "success" } & CrsRegistryOverview)
-  | { status: "error"; message: string };
+  ({ status: "success" } & CrsRegistryOverview) | { status: "error"; message: string };
 
 async function overview(state?: CrsRegistryState): Promise<CrsRegistryOverview> {
   const [entries, settings, t] = await Promise.all([
@@ -241,8 +240,7 @@ export async function installCrsPluginAction(
 }
 
 export type CrsPluginUpdateCheck =
-  | { status: "success"; updates: Record<number, string> }
-  | { status: "error"; message: string };
+  { status: "success"; updates: Record<number, string> } | { status: "error"; message: string };
 
 export async function checkCrsPluginUpdatesAction(): Promise<CrsPluginUpdateCheck> {
   try {
@@ -376,8 +374,7 @@ export async function deleteWafExclusionAction(id: number): Promise<ActionState>
 }
 
 export type WafEventDetailResult =
-  | { status: "success"; detail: WafEventDetail }
-  | { status: "error"; message: string };
+  { status: "success"; detail: WafEventDetail } | { status: "error"; message: string };
 
 export async function getWafEventDetailAction(key: string): Promise<WafEventDetailResult> {
   try {

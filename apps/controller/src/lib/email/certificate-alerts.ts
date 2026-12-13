@@ -168,8 +168,7 @@ export async function alertRecipients(): Promise<string[]> {
 }
 
 type CertificateAlertOutcome =
-  | { skipped: "disabled" | "email" | "no-recipients" }
-  | { sent: number };
+  { skipped: "disabled" | "email" | "no-recipients" } | { sent: number };
 
 export async function runCertificateExpiryAlerts(
   now = Date.now(),

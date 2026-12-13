@@ -31,8 +31,7 @@ export type RevisionChange = { before: string | null; after: string };
 
 /** `error` is what the revision stores; `cause` is what the action renders, in the reader's language. */
 export type ApplyOutcome =
-  | { ok: true; revision: number }
-  | { ok: false; error: string; cause: Error; revision: number };
+  { ok: true; revision: number } | { ok: false; error: string; cause: Error; revision: number };
 
 /** The unmodified builder, with settings reads overlaid by the staged set. */
 export async function renderStagedDocument(userId: number): Promise<unknown> {

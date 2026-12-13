@@ -441,7 +441,7 @@ services:
   # purpose: publishing 5432 is how a database ends up on the internet.
   postgres:
     container_name: caddy-proxy-manager-postgres
-    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-cpm}
@@ -467,7 +467,7 @@ services:
   # COMPOSE_PROFILES is needed only with no agent.
   clickhouse:
     container_name: caddy-proxy-manager-clickhouse
-    image: clickhouse/clickhouse-server:26.11.9.22-alpine@sha256:3b5a8a91e4cc6be5fd03ab33e0cffa568760383cdf4b3ace3d2b50f5b706710c
+    image: clickhouse/clickhouse-server:26.11.19.9-alpine@sha256:fc175b2f124bc599e1110e47f7921a40d3ad59cf49c8055326fa22e72b945cff
     profiles: [clickhouse]
     restart: unless-stopped
     environment:
@@ -500,7 +500,7 @@ services:
   # the controller generated. For the bundled agent's host only.
   crowdsec:
     container_name: caddy-proxy-manager-crowdsec
-    image: crowdsecurity/crowdsec:v1.8.2@sha256:65b74942f7e7ed5c60fde4ac15fc4ba715904c398c8b16dd451f4907d90347d4
+    image: crowdsecurity/crowdsec:v1.8.3@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42
     profiles: [crowdsec]
     restart: unless-stopped
     environment:

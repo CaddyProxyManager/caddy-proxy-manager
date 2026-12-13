@@ -11,7 +11,9 @@ test.describe('Profile', () => {
   test('profile page shows username or email', async ({ page }) => {
     await page.goto('/profile');
     // The username is in the sidebar too.
-    await expect(page.locator('text=/testadmin|testadmin@/i').first()).toBeVisible({
+    await expect(
+      page.locator('text=/testadmin|testadmin@/i').filter({ visible: true }).first(),
+    ).toBeVisible({
       timeout: 5000,
     });
   });

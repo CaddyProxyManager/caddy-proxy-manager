@@ -44,7 +44,7 @@ test.describe('Proxy host page', () => {
     await waitForHydration(page);
 
     // The upstream cell holds no control, so the click belongs to the row.
-    await row.getByText('localhost:9978').click();
+    await row.getByText('localhost:9978').filter({ visible: true }).click();
     await expect(page).toHaveURL(new RegExp(`/proxy-hosts/${id}$`));
     await expect(page.getByRole('heading', { name: NAME, level: 1 })).toBeVisible();
     // Needs attention shows only with something in it, which a fresh host may not have.

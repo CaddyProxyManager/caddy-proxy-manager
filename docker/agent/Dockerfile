@@ -31,7 +31,7 @@ RUN case "$TARGETARCH" in \
 # ── Runtime ──────────────────────────────────────────────────────────────────
 # Alpine, not docker:cli, so the Docker tools are pinned here rather than by that image's tag. The
 # binary's Bun is musl-linked and still loads libgcc and libstdc++.
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runner
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runner
 
 # buildx because the legacy builder cannot build docker/caddy/Dockerfile. Pinned to majors, not
 # exact builds, since the repository drops old ones. Bump the majors by hand.
@@ -65,7 +65,7 @@ LABEL org.opencontainers.image.title="Caddy Proxy Manager Builder Agent" \
       org.opencontainers.image.url="https://github.com/CaddyProxyManager/caddy-proxy-manager" \
       org.opencontainers.image.source="https://github.com/CaddyProxyManager/caddy-proxy-manager" \
       org.opencontainers.image.documentation="https://caddyproxy.com/" \
-      org.opencontainers.image.base.name="docker.io/library/alpine:3.24"
+      org.opencontainers.image.base.name="docker.io/library/alpine:3.25"
 
 ENV DATA_DIR=/data
 ENV COMPOSE_DIR=/compose

@@ -113,8 +113,7 @@ const emptyForm: FormData = {
 
 /** One row of the list, whichever protocol is behind it. */
 type ListedProvider =
-  | { kind: "oidc"; provider: OAuthProviderView }
-  | { kind: "saml"; provider: SamlProvider };
+  { kind: "oidc"; provider: OAuthProviderView } | { kind: "saml"; provider: SamlProvider };
 
 export default function OAuthProvidersSection({
   initialProviders,

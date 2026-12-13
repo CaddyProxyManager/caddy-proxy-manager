@@ -18,8 +18,7 @@ import { claimNonce } from "../cluster/nonces";
 import { type AgentCredentials, findAgentByAgentId } from "../models/agents";
 
 type VerifyResult =
-  | { ok: true; agent: AgentCredentials }
-  | { ok: false; status: number; error: string };
+  { ok: true; agent: AgentCredentials } | { ok: false; status: number; error: string };
 
 /** One message and status for every failure, or this becomes a probe for which part is right. */
 const DENY: VerifyResult = {

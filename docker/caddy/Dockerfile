@@ -3,7 +3,7 @@
 # On BUILDPLATFORM, cross-compiling, to avoid QEMU for arm64. The -builder image ships xcaddy and a
 # pinned Go toolchain, so cold builds skip compiling xcaddy. This tag pins only those; go.mod pins
 # Caddy and the plugins, and the two may drift.
-FROM --platform=$BUILDPLATFORM caddy:2.11.9-builder@sha256:cda07fe9d82728c7ac44d844306d435e98131423dc7b114f05a8a8ecfff94707 AS builder
+FROM --platform=$BUILDPLATFORM caddy:2.11.9-builder@sha256:409a9e515de42fb07fda78ac23b0c37f75d6a039858c399cad3de5c1c97eeeeb AS builder
 
 ARG TARGETOS
 ARG TARGETARCH
@@ -53,7 +53,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 # Alpine like the builder, so a cgo plugin still works. Not caddy:<version>, whose binary would sit
 # under ours as ~50MB of dead weight. The compose healthcheck uses busybox's wget.
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 
 # 10000 avoids clashing with system users.
 ARG PUID=10000
@@ -92,7 +92,7 @@ LABEL org.opencontainers.image.title="Caddy Proxy Manager Caddy Handler" \
       org.opencontainers.image.url="https://github.com/CaddyProxyManager/caddy-proxy-manager" \
       org.opencontainers.image.source="https://github.com/CaddyProxyManager/caddy-proxy-manager" \
       org.opencontainers.image.documentation="https://caddyproxy.com/" \
-      org.opencontainers.image.base.name="docker.io/library/alpine:3.24"
+      org.opencontainers.image.base.name="docker.io/library/alpine:3.25"
 
 EXPOSE 80 443 2019
 

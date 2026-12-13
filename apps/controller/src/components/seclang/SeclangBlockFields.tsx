@@ -49,15 +49,7 @@ import { useTermDescription } from "./use-seclang-assist";
 type Row<T> = T & { rowId?: string };
 
 type TagColor =
-  | "red"
-  | "purple"
-  | "blue"
-  | "teal"
-  | "green"
-  | "yellow"
-  | "cyan"
-  | "orange"
-  | "gray";
+  "red" | "purple" | "blue" | "teal" | "green" | "yellow" | "cyan" | "orange" | "gray";
 
 /** One colour per kind, on a row's edge and its tag; the CSS keys off `data-color`. */
 const ACTION_KIND_COLORS: Record<string, TagColor> = {

@@ -36,8 +36,7 @@ type EventRow = {
 };
 
 export type VerifyChainResult =
-  | { ok: true; verification: AuditChainVerification }
-  | { ok: false; message: string };
+  { ok: true; verification: AuditChainVerification } | { ok: false; message: string };
 
 type Props = {
   events: EventRow[];
