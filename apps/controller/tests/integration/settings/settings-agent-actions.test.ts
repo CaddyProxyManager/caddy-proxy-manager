@@ -3,7 +3,7 @@
  * the bundled agent, per-agent module selections and the rebuild button. A fake agent attaches to
  * the real registry, so what reaches an agent is what the controller would send it.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,12 +19,12 @@ const ctx = vi.hoisted(() => ({
 
 ctx.db = await createTestDb();
 
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ctx.db));
-vi.mock('next-intl/server', () => nextIntlServerMock());
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+mock.module('@/src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('next-intl/server', () => nextIntlServerMock());
+mock.module('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 const actualAuth = await import('@/src/lib/auth');
-vi.mock('@/src/lib/auth', () => ({
+mock.module('@/src/lib/auth', () => ({
   ...actualAuth,
   auth: vi.fn(async () => ctx.session),
 }));

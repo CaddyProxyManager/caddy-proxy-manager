@@ -2,7 +2,7 @@
  * The Needs attention providers against a real database: what each reads, and what an operator
  * gets of it. Agents, ClickHouse and LDAP are absent here, so their providers answer nothing.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { capabilitiesOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -15,7 +15,7 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const schema = await import('../../../src/lib/db/schema');
 const { collectAttention } = await import('../../../src/lib/attention');

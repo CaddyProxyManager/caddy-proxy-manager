@@ -3,7 +3,7 @@
  * writes groups and grants, so both want a fresh sign-in, as a backup restore does. The dry run
  * does not.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { NextRequest } from 'next/server';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -17,12 +17,12 @@ const ctx = vi.hoisted(() => ({
 
 const { createTestDb } = await import('../../helpers/db');
 ctx.db = await createTestDb();
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('next-intl/server', () => nextIntlServerMock());
 
 // Only the session and its age vary; the freshness rule stays real.
 const actualAuth = await import('@/src/lib/auth');
-vi.mock('@/src/lib/auth', () => ({
+mock.module('@/src/lib/auth', () => ({
   ...actualAuth,
   checkSameOrigin: () => null,
   requireUser: async () => ({ user: { id: '1', email: 'a@example.com', role: 'admin' } }),

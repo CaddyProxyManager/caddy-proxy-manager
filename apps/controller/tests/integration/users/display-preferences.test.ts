@@ -1,5 +1,5 @@
 /** Time zone and number format, stored on the account. */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -10,7 +10,7 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import { getDisplayPreferences, setDisplayPreferences } from '@/src/lib/users/display-preferences';
 import { numberLocaleFor } from '@/src/lib/locale/number-format';

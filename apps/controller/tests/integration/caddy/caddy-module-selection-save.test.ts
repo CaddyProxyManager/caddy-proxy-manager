@@ -3,7 +3,7 @@
  * saving starts an agent's rebuild; the config is applied first, as a Caddy the rebuild recreates
  * resumes its autosave and must not find a module it lost. A failed apply sends nothing.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { accessOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -17,16 +17,16 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted out of the factory: a Bun mock factory must be synchronous, or the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('next-intl/server', () => nextIntlServerMock());
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-vi.mock('@/src/lib/auth', () => ({
+mock.module('next-intl/server', () => nextIntlServerMock());
+mock.module('next/cache', () => ({ revalidatePath: vi.fn() }));
+mock.module('@/src/lib/auth', () => ({
   requireUser: vi.fn(async () => ({ user: { id: '1', role: 'admin' } })),
 }));
 
 const actualApiAuth = await import('../../../src/lib/api/auth');
-vi.mock('../../../src/lib/api/auth', () => ({
+mock.module('../../../src/lib/api/auth', () => ({
   ...actualApiAuth,
   requireApiUser: vi.fn().mockResolvedValue({
     userId: 1,

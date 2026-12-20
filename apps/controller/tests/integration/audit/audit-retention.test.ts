@@ -2,7 +2,7 @@
  * The daily audit retention pass: off by default, cuts at a UTC midnight so a second pass the same
  * day removes nothing, records each removal in the chain it just anchored, and leaves Verify green.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { asc, eq } from 'drizzle-orm';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -11,7 +11,7 @@ import type { TestDb } from '../../helpers/db';
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 const { createTestDb } = await import('../../helpers/db');
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import * as schema from '../../../src/lib/db/schema';
 import { type AuditEventParams, auditEventRow, insertAuditRows } from '../../../src/lib/audit';

@@ -3,7 +3,7 @@
  * stay apart from it, the bind password is write-only and only ever goes where it was saved for,
  * and an unusable combination is refused whole.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -14,7 +14,7 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import { eq } from 'drizzle-orm';
 import {

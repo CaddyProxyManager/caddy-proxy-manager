@@ -2,13 +2,13 @@
  * The inverse of unlink-oauth: never without a linked provider or passkey, or the current password, and
  * nothing changes when either check fails.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
 import { nextIntlServerMock } from '../../helpers/next-intl';
 
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('next-intl/server', () => nextIntlServerMock());
 
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb, userId: 0 }));
 
@@ -17,9 +17,9 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted: a Bun mock factory must be synchronous, and an async one hangs the file.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('@/src/lib/models/audit', () => ({ createAuditEvent: vi.fn() }));
+mock.module('@/src/lib/models/audit', () => ({ createAuditEvent: vi.fn() }));
 
 import type { NextRequest } from 'next/server';
 import { POST } from '@/src/app/api/user/remove-password/route';

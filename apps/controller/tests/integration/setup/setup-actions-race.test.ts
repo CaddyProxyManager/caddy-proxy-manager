@@ -1,5 +1,5 @@
 /** The account step is one-time: two unauthenticated setup requests racing must not both win. */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { createTestDb, type TestDb } from '@/tests/helpers/db';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -48,12 +48,12 @@ const gatedDb = new Proxy({} as TestDb, {
   },
 });
 
-vi.mock('@/src/lib/db', () => dbModuleMock(() => gatedDb));
-vi.mock('next-intl/server', () => ({
+mock.module('@/src/lib/db', () => dbModuleMock(() => gatedDb));
+mock.module('next-intl/server', () => ({
   getTranslations: async (namespace?: string) => testTranslator(namespace),
 }));
 // A redirect ends the action by throwing; here it just marks the winner.
-vi.mock('next/navigation', () => ({
+mock.module('next/navigation', () => ({
   redirect: (to: string) => {
     throw new Error(`REDIRECT:${to}`);
   },

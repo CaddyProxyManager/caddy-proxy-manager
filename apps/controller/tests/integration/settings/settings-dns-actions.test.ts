@@ -3,7 +3,7 @@
  * the challenge delegations, all into the `dns_provider` blob of the operator's change set.
  * Credentials are encrypted before they are staged, and a refused edit stages nothing.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { outboundViaGlobalFetch } from '@/tests/helpers/outbound';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -17,13 +17,13 @@ const ctx = vi.hoisted(() => ({
 
 ctx.db = await createTestDb();
 
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ctx.db));
-vi.mock('next-intl/server', () => nextIntlServerMock());
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-vi.mock('@/src/lib/http/outbound', outboundViaGlobalFetch);
+mock.module('@/src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('next-intl/server', () => nextIntlServerMock());
+mock.module('next/cache', () => ({ revalidatePath: vi.fn() }));
+mock.module('@/src/lib/http/outbound', outboundViaGlobalFetch);
 
 const actualAuth = await import('@/src/lib/auth');
-vi.mock('@/src/lib/auth', () => ({
+mock.module('@/src/lib/auth', () => ({
   ...actualAuth,
   auth: vi.fn(async () => ctx.session),
 }));

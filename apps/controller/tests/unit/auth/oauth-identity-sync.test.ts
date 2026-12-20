@@ -2,7 +2,7 @@
  * #261: `accounts` is the source of truth; `users.provider`/`subject` are re-derived from it by
  * the account hooks and after unlinking, and the Profile page reads `accounts` directly.
  */
-import { describe, it, expect, beforeAll } from 'bun:test';
+import { describe, it, expect, beforeAll, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { nextIntlServerMock } from '../../helpers/next-intl';
@@ -15,15 +15,15 @@ const { createTestDb } = await import('../../helpers/db');
 // Outside the factory: an async Bun mock factory never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('next-intl/server', () => nextIntlServerMock());
 
 // Hands back the raw options, so their databaseHooks are the real functions CPM wired.
-vi.mock('better-auth', () => ({
+mock.module('better-auth', () => ({
   betterAuth: (options: any) => ({ options }),
 }));
-vi.mock('better-auth/plugins', () => ({
+mock.module('better-auth/plugins', () => ({
   genericOAuth: () => ({}),
   username: () => ({}),
 }));

@@ -3,7 +3,7 @@
  * delete or demote it or change its password - the next visitor would be locked out until the demo
  * resets. Outside demo mode the same account is an ordinary one.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { resolve } from 'node:path';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -15,7 +15,7 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import {
   createUser,

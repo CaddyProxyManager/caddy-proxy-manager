@@ -2,14 +2,14 @@
  * The username step's check: a token the provider accepts buys a pass for that name, and nothing
  * else does.
  */
-import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, spyOn, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { createTestDb } from '@/tests/helpers/db';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 
 // A pass is checked against the spent ones every replica shares.
 const testDb = await createTestDb();
-vi.mock('@/src/lib/db', () => dbModuleMock(() => testDb));
+mock.module('@/src/lib/db', () => dbModuleMock(() => testDb));
 
 const ctx = vi.hoisted(() => ({
   settings: {
@@ -22,13 +22,13 @@ const ctx = vi.hoisted(() => ({
 
 const actualSettings = await import('@/src/lib/captcha/settings');
 
-vi.mock('@/src/lib/captcha/settings', () => ({
+mock.module('@/src/lib/captcha/settings', () => ({
   ...actualSettings,
   getCaptchaSettings: async () => ctx.settings,
   captchaSecret: () => 'secret',
 }));
 
-vi.mock('@/src/lib/http/public-url', () => ({
+mock.module('@/src/lib/http/public-url', () => ({
   getPublicBaseUrl: async () => 'https://cpm.example.com',
 }));
 

@@ -3,14 +3,13 @@
  * provisioning, group roles, the transparent local-first fallback, the TOTP step, and the rules
  * that keep a directory entry from taking over a local account. Skips without Docker.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 import { createTestDatabase } from '@/tests/helpers/db';
 import { TEST_ENV } from '@/tests/helpers/env';
 import { reloadConfig } from '@/tests/helpers/config';
 import { reloadDbModule } from '@/tests/helpers/fresh-db';
 import { nextIntlServerMock } from '@/tests/helpers/next-intl';
-import { vi } from '@/tests/helpers/vi';
 import {
   LDAP_ADMIN_DN,
   LDAP_ADMIN_PASSWORD,
@@ -20,7 +19,7 @@ import {
   startLdapServer,
 } from '@/tests/helpers/ldap-server';
 
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('next-intl/server', () => nextIntlServerMock());
 
 const ORIGIN = 'http://localhost:3000';
 const LOCAL_PASSWORD = 'Local-password-2026!';

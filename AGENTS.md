@@ -347,8 +347,11 @@ assuming it is the only process:
 `bun run test` from the root runs everything. It starts a throwaway PostgreSQL container, gives
 each test its own schema, and removes it afterwards; `TEST_POSTGRES_URL` points at a server of your
 own instead. `bun run test:sqlite` runs the same suite on an in-memory SQLite database per test.
-Three constraints are not obvious from reading the suites:
+Some constraints are not obvious from reading the suites:
 
+- **Mock a module with `mock.module`, never `vi.mock`.** Since Bun 1.5 `vi.mock` is hoisted above
+  the imports and exports only what its factory returns, so a factory naming a helper or a const
+  throws, and the real module loads in its place with no error.
 - **`mock.module` is global and leaks across files sharing a process.** The agent's tests run with
   `--parallel` for that reason - a `node:fs` mock in one file was reaching every file that ran
   after it. A test that passes alone and fails in the suite is this, not flake.

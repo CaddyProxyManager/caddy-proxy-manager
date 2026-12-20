@@ -2,15 +2,14 @@
  * Integration: the session model behind the profile's "Active sessions" view - list, revoke one
  * (ownership-scoped), revoke all others.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
-import { vi } from '@/tests/helpers/vi';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '../../helpers/db';
 import { users, sessions } from '../../../src/lib/db/schema';
 
 let db: TestDb;
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
 
 import {
   listUserSessions,

@@ -2,7 +2,7 @@
  * Integration: src/lib/models/waf-exclusions.ts against a real database - validation, the Coraza
  * dry run, the rollback when Caddy refuses, the audit trail, and the move of the old rule-id lists.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '../../helpers/db';
@@ -15,9 +15,9 @@ import { type CaddyValidator, setCaddyValidator } from '../../../src/lib/waf/dry
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 const applyCaddyConfig = vi.fn(async () => {});
-vi.mock('../../../src/lib/caddy', () => ({ applyCaddyConfig }));
+mock.module('../../../src/lib/caddy', () => ({ applyCaddyConfig }));
 
 import {
   createWafExclusion,

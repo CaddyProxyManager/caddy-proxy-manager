@@ -4,7 +4,7 @@
  * real Samba 4 DC, through the client, `/sign-in/ldap`, the forward-auth portal and the Settings
  * test. Skips without Docker.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 import { NextRequest } from 'next/server';
 import { authenticateLdap, testLdapConnection } from '@/src/lib/ldap/client';
@@ -30,10 +30,9 @@ import {
   type TestActiveDirectory,
   startActiveDirectory,
 } from '@/tests/helpers/samba-ad';
-import { vi } from '@/tests/helpers/vi';
 
-vi.mock('next-intl/server', () => nextIntlServerMock());
-vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
+mock.module('next-intl/server', () => nextIntlServerMock());
+mock.module('next/cache', () => ({ revalidatePath: () => {} }));
 
 const ORIGIN = 'http://localhost:3000';
 const ALICE_DN = `CN=Alice Example,CN=Users,${AD_BASE_DN}`;
@@ -92,7 +91,7 @@ beforeAll(async () => {
   cleanups.push(() => (dbModule.client as { close?: () => Promise<void> })?.close?.());
 
   const actualAuth = await import('@/src/lib/auth');
-  vi.mock('@/src/lib/auth', () => ({
+  mock.module('@/src/lib/auth', () => ({
     ...actualAuth,
     requireUser: async () => ({ user: { id: '1', role: 'admin' } }),
   }));

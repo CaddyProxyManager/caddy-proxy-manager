@@ -3,7 +3,7 @@
  * where it is stored so an operator can find the rule that stopped applying. A global rule dropped
  * only in one host's handler names that host.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -15,9 +15,9 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
 import { createProxyHost, type WafHostConfig } from '../../../src/lib/models/proxy-hosts';
 import { buildCaddyDocument } from '../../../src/lib/caddy';

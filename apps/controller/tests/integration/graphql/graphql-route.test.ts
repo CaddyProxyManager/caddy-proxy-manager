@@ -3,7 +3,7 @@
  * parses it, which unit tests calling `graphql()` directly never exercised - Caddy never started
  * and ~100 e2e tests failed. Anything depending on the request itself belongs here.
  */
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -14,13 +14,13 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
 // A verified agent, so the subscription gets past the door. The signature itself belongs to
 // agent/verify; what is under test here is that the body reaches it at all.
-vi.mock('../../../src/lib/agent/verify', () => ({
+mock.module('../../../src/lib/agent/verify', () => ({
   verifyAgentRequest: async (_request: Request, body: string) => {
     // Asserted rather than ignored: an empty body here is exactly the failure this file exists
     // for, and it would otherwise look like a passing test.
@@ -31,7 +31,7 @@ vi.mock('../../../src/lib/agent/verify', () => ({
   },
 }));
 
-vi.mock('../../../src/lib/agent/desired-state', () => ({
+mock.module('../../../src/lib/agent/desired-state', () => ({
   buildDesiredState: async () => ({
     l4Ports: [],
     caddyModules: [],

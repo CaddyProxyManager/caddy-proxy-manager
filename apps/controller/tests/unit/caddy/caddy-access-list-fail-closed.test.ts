@@ -2,7 +2,7 @@
  * An access list must FAIL CLOSED: an empty list means "nobody", not "nothing to check", on every
  * route the host owns, location rules included.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -14,9 +14,9 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted: an async Bun mock factory never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
 import { createProxyHost } from '../../../src/lib/models/proxy-hosts';
 import { buildCaddyDocument } from '../../../src/lib/caddy';

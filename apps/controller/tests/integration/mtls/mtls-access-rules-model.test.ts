@@ -1,5 +1,5 @@
 /** Integration: src/lib/models/mtls-access-rules.ts, CRUD and the bulk query. */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '../../helpers/db';
@@ -7,8 +7,8 @@ import { mtlsAccessRules, proxyHosts, users } from '../../../src/lib/db/schema';
 
 let db: TestDb;
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
 let userId: number;
 

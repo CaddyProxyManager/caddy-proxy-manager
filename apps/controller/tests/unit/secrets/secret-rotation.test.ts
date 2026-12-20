@@ -3,7 +3,7 @@
  * SESSION_SECRET, wherever it sits: a whole column, inside settings JSON, inside a revision's
  * JSON-encoded copy of that JSON, and Better Auth's two-factor columns.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { symmetricDecrypt, symmetricEncrypt } from 'better-auth/crypto';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -20,7 +20,7 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted out of the factory: a Bun mock factory must be synchronous, or the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import * as schema from '../../../src/lib/db/schema';
 import { config } from '../../../src/lib/config';

@@ -2,7 +2,7 @@
  * An L4 upstream is a raw dial from inside Caddy's container: an operator aiming one at
  * caddy-admin:2019 would publish the admin API. New admin-port targets need an admin.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -14,9 +14,9 @@ const { createTestDb } = await import('../../helpers/db');
 // Outside the factory: an async Bun mock factory never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({
+mock.module('../../../src/lib/audit', () => ({
   logAuditEvent: vi.fn(),
 }));
 

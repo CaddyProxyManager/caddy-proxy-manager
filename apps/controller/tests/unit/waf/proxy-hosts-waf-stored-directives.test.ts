@@ -3,7 +3,7 @@
  * newer release drops must not fail the enable toggle, a rule suppression or a PATCH of other
  * fields, while a line an update newly drops is still refused.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -15,9 +15,9 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
 import {
   createProxyHost,

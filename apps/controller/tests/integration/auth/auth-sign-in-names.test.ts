@@ -3,16 +3,15 @@
  * session. Boots the real auth server against a real database, as email-signup.test.ts does, so
  * the hooks run as they do in production.
  */
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { createTestDatabase } from '@/tests/helpers/db';
 import { TEST_ENV } from '@/tests/helpers/env';
 import { reloadConfig } from '@/tests/helpers/config';
 import { reloadDbModule } from '@/tests/helpers/fresh-db';
-import { vi } from '@/tests/helpers/vi';
 import { nextIntlServerMock } from '@/tests/helpers/next-intl';
 
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('next-intl/server', () => nextIntlServerMock());
 
 const PASSWORD = 'Strong-Password-2026!';
 const OTHER_PASSWORD = 'Other-Password-2026!';

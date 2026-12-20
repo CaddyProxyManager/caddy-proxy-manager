@@ -2,7 +2,7 @@
  * The apply path end to end against a spoofed Caddy: nothing is mocked but the admin-API socket, so
  * buildCaddyDocument and applyCaddyConfig run for real and the fake records what it was sent.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -14,9 +14,9 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted: a Bun mock factory must be synchronous, and an async one hangs the file.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
 import { installFakeCaddy, type FakeCaddy } from '../../helpers/caddy-admin';
 import { caddyAdminRequest } from '../../../src/lib/caddy/admin';

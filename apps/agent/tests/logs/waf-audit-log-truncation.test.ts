@@ -2,7 +2,7 @@
  * Regression: Coraza never rotates waf-audit.log, which grew to ~2GB. A real store on a temp file,
  * since a test spanning two passes proves nothing if each starts from a blank slate.
  */
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,7 +15,7 @@ const AUDIT_LOG_PATH = "/logs/waf-audit.log";
 
 const fsState = { auditSize: 0, rulesExists: false, auditInode: 42 };
 
-vi.mock("node:fs", () => ({
+mock.module("node:fs", () => ({
   existsSync: vi.fn((p: string) => (p.includes("waf-audit") ? true : fsState.rulesExists)),
   statSync: vi.fn((p: string) => ({
     size: p.includes("waf-audit") ? fsState.auditSize : 0,

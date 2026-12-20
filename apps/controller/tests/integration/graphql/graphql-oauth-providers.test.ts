@@ -2,7 +2,7 @@
  * OIDC providers over GraphQL: writes are read back from the database, the client secret never
  * comes back, the client id is redacted, and a non-admin is refused.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { capabilitiesOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -14,11 +14,11 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 // Better Auth is rebuilt from the rows on the next request; here only the signal matters.
 const invalidateProviderCache = vi.fn();
-vi.mock('../../../src/lib/auth/server', () => ({ invalidateProviderCache }));
+mock.module('../../../src/lib/auth/server', () => ({ invalidateProviderCache }));
 
 import { eq } from 'drizzle-orm';
 import { graphql } from 'graphql';

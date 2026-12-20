@@ -2,7 +2,7 @@
  * Deleting a CA cascades to its certs and role mappings explicitly, because bun:sqlite leaves
  * PRAGMA foreign_keys OFF despite the schema's onDelete: "cascade".
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '../../helpers/db';
@@ -19,8 +19,8 @@ import { DomainError } from '../../../src/lib/errors/domain-error';
 
 let db: TestDb;
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
 let userId: number;
 

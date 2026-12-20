@@ -4,7 +4,7 @@
  * be exactly what the queries they replace return. combined-queries-clickhouse.test.ts runs the
  * same comparisons against a real ClickHouse.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { compareCombinedQueries, comparisonFilters } from '@/tests/helpers/analytics-comparisons';
@@ -13,7 +13,7 @@ import type { TestDb } from '../../helpers/db';
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 const { createTestDb } = await import('../../helpers/db');
 ctx.db = await createTestDb();
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const client = await import('../../../src/lib/clickhouse/client');
 const { translateClickHouseSql } = await import('../../../src/lib/clickhouse/sqlite-store');

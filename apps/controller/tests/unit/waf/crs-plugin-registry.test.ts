@@ -1,11 +1,10 @@
 /** src/lib/waf/crs-plugins/registry.ts against a fake GitHub; an unloadable plugin is never stored. */
-import { describe, it, expect } from 'bun:test';
-import { vi } from '@/tests/helpers/vi';
+import { describe, it, expect, mock } from 'bun:test';
 import { DomainError } from '../../../src/lib/errors/domain-error';
 import { FAKE_BOT, REGISTRY, WORDPRESS, fakeGithub } from '../../helpers/fake-github';
 
 // The offline switch is a setting, and nothing here has a database; online, as by default.
-vi.mock('../../../src/lib/offline', () => ({ outboundAllowed: async () => true }));
+mock.module('../../../src/lib/offline', () => ({ outboundAllowed: async () => true }));
 
 const {
   fetchCrsPluginRelease,

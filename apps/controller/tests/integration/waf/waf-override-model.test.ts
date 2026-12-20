@@ -2,7 +2,7 @@
  * Integration: starting WAF override mode (src/lib/models/waf-overrides.ts) against a real
  * database - which addresses it takes, and that a refused start stores and applies nothing.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '../../helpers/db';
@@ -11,12 +11,12 @@ import type { DomainError } from '../../../src/lib/errors/domain-error';
 
 let db: TestDb;
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 const applyCaddyConfig = vi.fn(async () => {});
-vi.mock('../../../src/lib/caddy', () => ({ applyCaddyConfig }));
-vi.mock('../../../src/lib/clickhouse/client', () => ({ isAnalyticsEnabled: async () => true }));
-vi.mock('../../../src/lib/settings', () => ({ getWafSettings: async () => null }));
+mock.module('../../../src/lib/caddy', () => ({ applyCaddyConfig }));
+mock.module('../../../src/lib/clickhouse/client', () => ({ isAnalyticsEnabled: async () => true }));
+mock.module('../../../src/lib/settings', () => ({ getWafSettings: async () => null }));
 
 import { startWafOverride } from '../../../src/lib/models/waf-overrides';
 

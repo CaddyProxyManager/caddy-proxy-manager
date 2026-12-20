@@ -2,7 +2,7 @@
  * Integration: the global deny list against a real database - validation, the expiry pass, and
  * the handlers it puts first on every HTTP host.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '../../helpers/db';
@@ -13,9 +13,9 @@ import { logAuditEvent } from '../../../src/lib/audit';
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 const applyCaddyConfig = vi.fn(async () => {});
-vi.mock('../../../src/lib/caddy', () => ({ applyCaddyConfig }));
+mock.module('../../../src/lib/caddy', () => ({ applyCaddyConfig }));
 
 import {
   createBlockedSource,

@@ -2,7 +2,7 @@
  * Release comparison, registry-path parsing, and what the check reports. Prerelease rules are
  * easy to get backwards: 3.0.0-beta.2 precedes 3.0.0, or the beta just left reads as an update.
  */
-import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { version as DECLARED_VERSION } from '@/package.json';
 import { vi } from '@/tests/helpers/vi';
 
@@ -18,7 +18,7 @@ const store = vi.hoisted(() => ({
 }));
 
 // lib/runtime/updates imports lib/settings for its cache, which reaches the database at module load.
-vi.mock('@/src/lib/settings', () => ({
+mock.module('@/src/lib/settings', () => ({
   getSetting: async () => store.cache,
   setSetting: async (_key: string, value: unknown) => {
     store.cache = value;
@@ -26,7 +26,7 @@ vi.mock('@/src/lib/settings', () => ({
 }));
 
 // settings/registry stays real, so these tests answer with the actual setting definitions.
-vi.mock('@/src/lib/settings/resolve', () => ({
+mock.module('@/src/lib/settings/resolve', () => ({
   // By `name`, not `key`: the key carries a namespace prefix the registry owns.
   getSetting: async (definition: { name: string }) =>
     definition.name === 'offline_mode'

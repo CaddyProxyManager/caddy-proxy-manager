@@ -2,7 +2,7 @@
  * Which server a Tailscale host lands in (handler shapes are in the unit test). A tailnet-only
  * host must disappear without the plugin, never fall back to the public listener.
  */
-import { describe, it, expect, afterEach, beforeEach, spyOn } from 'bun:test';
+import { describe, it, expect, afterEach, beforeEach, spyOn, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -14,9 +14,9 @@ const { createTestDb } = await import('../../helpers/db');
 // createTestDb is async and a Bun mock factory must be synchronous, so it is hoisted out.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
 import { setCaddyAdminTransport } from '../../../src/lib/caddy/admin';
 import { buildCaddyDocument } from '../../../src/lib/caddy';

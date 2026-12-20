@@ -1,5 +1,5 @@
 /** The overview chart's server-events line: audit rows counted into the traffic buckets. */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -11,8 +11,8 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
-vi.mock('../../../src/lib/clickhouse/client', () => ({
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/clickhouse/client', () => ({
   isAnalyticsEnabled: async () => ch.enabled,
   bucketSizeForDuration: (seconds: number) => (seconds <= 3600 ? 300 : 3600),
   querySummary: async () => ({
@@ -27,7 +27,7 @@ vi.mock('../../../src/lib/clickhouse/client', () => ({
   queryTimeline: async () => ch.timeline,
   queryTrafficEvents: async () => [],
 }));
-vi.mock('../../../src/lib/agent/client', () => ({ getAllAgentStatuses: async () => [] }));
+mock.module('../../../src/lib/agent/client', () => ({ getAllAgentStatuses: async () => [] }));
 
 import { getOverviewAnalytics } from '../../../src/lib/analytics/db';
 import { auditEvents } from '../../../src/lib/db/schema';

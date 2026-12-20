@@ -2,7 +2,7 @@
  * Emailed password links end to end, against a real database: who gets one, what the message
  * carries, and that a link sets the password exactly once.
  */
-import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import net from 'node:net';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -15,7 +15,7 @@ const { createTestDb } = await import('../../helpers/db');
 // A Bun mock factory must be synchronous, so the database is made first.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import { eq } from 'drizzle-orm';
 import { accounts, auditEvents, sessions, users, verifications } from '../../../src/lib/db/schema';

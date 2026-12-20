@@ -2,7 +2,7 @@
  * What a back-channel logout does to the database, and how a session learns its IdP session.
  * Token verification is tests/unit/auth/oidc-logout-token.test.ts; here the token is already genuine.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -15,7 +15,7 @@ const { createTestDb } = await import('../../helpers/db');
 // synchronous - an async one never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import { eq } from 'drizzle-orm';
 import {

@@ -21,7 +21,7 @@ require (
 	github.com/caddy-dns/acmedns v0.7.0
 	github.com/caddy-dns/cloudflare v0.2.4
 	github.com/caddy-dns/cloudns v1.2.0
-	github.com/caddy-dns/desec v1.1.0
+	github.com/caddy-dns/desec v1.1.1
 	github.com/caddy-dns/digitalocean v0.0.0-20250606074528-04bde2867106
 	github.com/caddy-dns/duckdns v0.5.0
 	github.com/caddy-dns/dynu v1.0.0
@@ -42,7 +42,7 @@ require (
 	github.com/caddy-dns/vultr v0.0.0-20250723121531-55bf3e9768be
 	github.com/caddyserver/cache-handler v0.17.0
 	github.com/caddyserver/caddy/v2 v2.11.9
-	github.com/corazawaf/coraza-caddy/v2 v2.7.0
+	github.com/corazawaf/coraza-caddy/v2 v2.7.1
 	github.com/darkweak/storages/badger/caddy v0.0.23
 	github.com/darkweak/storages/etcd/caddy v0.0.23
 	github.com/darkweak/storages/otter/caddy v0.0.23
@@ -102,10 +102,10 @@ require (
 	github.com/chzyer/readline v1.5.1 // indirect
 	github.com/cloudflare/circl v1.6.5 // indirect
 	github.com/coder/websocket v1.8.15 // indirect
-	github.com/corazawaf/coraza-coreruleset/coraza/v3 v3.8.1 // indirect
-	github.com/corazawaf/coraza-coreruleset/crs/v4 v4.30.0 // indirect
-	github.com/corazawaf/coraza/v3 v3.8.1 // indirect
-	github.com/corazawaf/libinjection-go v0.3.3 // indirect
+	github.com/corazawaf/coraza-coreruleset/coraza/v3 v3.8.2 // indirect
+	github.com/corazawaf/coraza-coreruleset/crs/v4 v4.31.0 // indirect
+	github.com/corazawaf/coraza/v3 v3.8.2 // indirect
+	github.com/corazawaf/libinjection-go v0.3.7 // indirect
 	github.com/coreos/go-oidc/v3 v3.21.0 // indirect
 	github.com/coreos/go-semver v0.3.0 // indirect
 	github.com/coreos/go-systemd/v22 v22.7.0 // indirect

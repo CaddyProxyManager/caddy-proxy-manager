@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import type { TestDb } from '@/tests/helpers/db';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -12,8 +12,8 @@ const { allMock, queryDistinctHostsMock } = vi.hoisted(() => ({
 const fakeDb = {
   select: vi.fn().mockReturnValue({ from: vi.fn(() => Promise.resolve(allMock())) }),
 } as unknown as TestDb;
-vi.mock('@/src/lib/db', () => dbModuleMock(() => fakeDb));
-vi.mock('@/src/lib/clickhouse/client', () => ({
+mock.module('@/src/lib/db', () => dbModuleMock(() => fakeDb));
+mock.module('@/src/lib/clickhouse/client', () => ({
   queryDistinctHosts: queryDistinctHostsMock,
 }));
 

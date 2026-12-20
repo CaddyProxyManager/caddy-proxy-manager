@@ -1,12 +1,11 @@
 /** A session's approximate place and network, read from the databases the updater keeps on disk. */
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { vi } from '@/tests/helpers/vi';
 
 // The real format needs a real database; what is under test is the reading around it.
-vi.mock('maxmind', () => ({
+mock.module('maxmind', () => ({
   Reader: class {
     get(ip: string) {
       if (ip === '203.0.113.7') {

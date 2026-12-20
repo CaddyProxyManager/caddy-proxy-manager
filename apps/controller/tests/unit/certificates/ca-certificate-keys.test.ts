@@ -2,7 +2,7 @@
  * Older releases stored CA private keys in plain text, so reads accept that until the startup
  * pass has sealed the row.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -15,9 +15,9 @@ const schemaModule = await import('../../../src/lib/db/schema');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
-vi.mock('../../../src/lib/caddy', () => ({ applyCaddyConfig: vi.fn() }));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/caddy', () => ({ applyCaddyConfig: vi.fn() }));
 
 const {
   createCaCertificate,

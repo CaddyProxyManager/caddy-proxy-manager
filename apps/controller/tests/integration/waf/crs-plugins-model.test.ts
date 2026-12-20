@@ -2,7 +2,7 @@
  * Integration: src/lib/models/crs-plugins.ts against a real database and a fake GitHub - install,
  * update, the config edit, the in-use guard on uninstall, and what the Caddy builder is handed.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '../../helpers/db';
@@ -16,11 +16,11 @@ let globalWaf: { plugin_ids?: number[] } | null = null;
 // The registry settings and the sync state are settings rows; a map stands in for the table.
 const settingsStore = new Map<string, unknown>();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 const applyCaddyConfig = vi.fn(async () => {});
-vi.mock('../../../src/lib/caddy', () => ({ applyCaddyConfig }));
-vi.mock('../../../src/lib/settings', () => ({
+mock.module('../../../src/lib/caddy', () => ({ applyCaddyConfig }));
+mock.module('../../../src/lib/settings', () => ({
   getWafSettings: async () => globalWaf,
   getDashboardSettings: async () => ({ options: { meta: null } }),
   getSetting: async (key: string) => structuredClone(settingsStore.get(key) ?? null),

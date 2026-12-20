@@ -2,7 +2,7 @@
  * Integration: src/lib/models/waf-presets.ts against a real database - validation, the in-use
  * guard on delete, and the Caddy re-apply an edit to a selected preset triggers.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '../../helpers/db';
@@ -14,11 +14,11 @@ let db: TestDb;
 let globalWaf: { preset_ids?: number[]; strict_directives?: boolean } | null = null;
 let dashboardMeta: string | null = null;
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 const applyCaddyConfig = vi.fn(async () => {});
-vi.mock('../../../src/lib/caddy', () => ({ applyCaddyConfig }));
-vi.mock('../../../src/lib/settings', () => ({
+mock.module('../../../src/lib/caddy', () => ({ applyCaddyConfig }));
+mock.module('../../../src/lib/settings', () => ({
   getWafSettings: async () => globalWaf,
   getDashboardSettings: async () => ({ options: { meta: dashboardMeta } }),
 }));

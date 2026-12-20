@@ -1,12 +1,12 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { accessOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 import { approvalsOffMock } from '@/tests/helpers/approvals';
 
 // Its models are mocked and it has no database: the approval policy reads as off.
-vi.mock('@/src/lib/approvals/kinds', await approvalsOffMock());
+mock.module('@/src/lib/approvals/kinds', await approvalsOffMock());
 
-vi.mock('@/src/lib/models/access-lists', () => ({
+mock.module('@/src/lib/models/access-lists', () => ({
   listAccessLists: vi.fn(),
   createAccessList: vi.fn(),
   getAccessList: vi.fn(),
@@ -16,7 +16,7 @@ vi.mock('@/src/lib/models/access-lists', () => ({
   removeAccessListEntry: vi.fn(),
 }));
 
-vi.mock('@/src/lib/api/auth', () => {
+mock.module('@/src/lib/api/auth', () => {
   const ApiAuthError = class extends Error {
     status: number;
     constructor(msg: string, status: number) {

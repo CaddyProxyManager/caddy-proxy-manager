@@ -2,7 +2,7 @@
  * Both sides: the simulated agent must look finished to the pages, and every door a real agent or
  * Caddy could come through must stay shut.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import type { AgentDesiredState } from '@cpm/shared';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -15,7 +15,7 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted out of the factory: a Bun mock factory must be synchronous.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const { broadcastDesiredState, connectedAgents, detach, dispatchCaddyAdmin, resetRegistry } =
   await import('../../../src/lib/agent/registry');

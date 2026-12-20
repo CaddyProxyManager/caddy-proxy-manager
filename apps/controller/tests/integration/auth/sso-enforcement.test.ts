@@ -4,7 +4,7 @@
  * sign-in overview saying which state it is in. The directory side against a real LDAP server is
  * in tests/integration/ldap/ldap-sign-in.test.ts.
  */
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { nextIntlServerMock } from '@/tests/helpers/next-intl';
 import { vi } from '@/tests/helpers/vi';
@@ -16,7 +16,7 @@ import {
   registrationResponse,
 } from '@/tests/helpers/webauthn';
 
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('next-intl/server', () => nextIntlServerMock());
 registerSamlCleanup();
 
 const ORIGIN = 'http://localhost:3000';

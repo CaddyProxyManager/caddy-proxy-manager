@@ -1,12 +1,12 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { accessOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 import { approvalsOffMock } from '@/tests/helpers/approvals';
 
 // Its models are mocked and it has no database: the approval policy reads as off.
-vi.mock('@/src/lib/approvals/kinds', await approvalsOffMock());
+mock.module('@/src/lib/approvals/kinds', await approvalsOffMock());
 
-vi.mock('@/src/lib/models/l4-proxy-hosts', () => ({
+mock.module('@/src/lib/models/l4-proxy-hosts', () => ({
   // A path param here is the id itself; the uuid lookup has its own tests.
   resolveL4ProxyHostId: vi.fn(async (raw: string) => Number(raw)),
   listL4ProxyHosts: vi.fn(),
@@ -16,7 +16,7 @@ vi.mock('@/src/lib/models/l4-proxy-hosts', () => ({
   deleteL4ProxyHost: vi.fn(),
 }));
 
-vi.mock('@/src/lib/api/auth', () => {
+mock.module('@/src/lib/api/auth', () => {
   const ApiAuthError = class extends Error {
     status: number;
     constructor(msg: string, status: number) {

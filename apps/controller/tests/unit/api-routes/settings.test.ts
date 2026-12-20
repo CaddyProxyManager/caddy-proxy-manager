@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { accessOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 import { createTestDb } from '@/tests/helpers/db';
@@ -6,13 +6,13 @@ import { dbModuleMock } from '@/tests/helpers/db-module';
 
 // Settings resolve through the database: its own, not the app's connection every file shares.
 const testDb = await createTestDb();
-vi.mock('@/src/lib/db', () => dbModuleMock(() => testDb));
+mock.module('@/src/lib/db', () => dbModuleMock(() => testDb));
 import { nextIntlServerMock } from '@/tests/helpers/next-intl';
 
 // updateGeneralSettingsAction reads its messages from the catalog; there is no request scope here.
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('next-intl/server', () => nextIntlServerMock());
 
-vi.mock('@/src/lib/settings', () => ({
+mock.module('@/src/lib/settings', () => ({
   getGeneralSettings: vi.fn(),
   saveGeneralSettings: vi.fn(),
   getAcmeSettings: vi.fn(),
@@ -48,23 +48,23 @@ vi.mock('@/src/lib/settings', () => ({
   clearSetting: vi.fn(),
 }));
 
-vi.mock('@/src/lib/auth', () => ({
+mock.module('@/src/lib/auth', () => ({
   requireUser: vi.fn().mockResolvedValue({ user: { id: '1', role: 'admin' } }),
 }));
 
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-vi.mock('@/src/lib/models/proxy-hosts', () => ({
+mock.module('next/cache', () => ({ revalidatePath: vi.fn() }));
+mock.module('@/src/lib/models/proxy-hosts', () => ({
   listProxyHosts: vi.fn(),
   updateProxyHost: vi.fn(),
   sanitizeErrorPageRules: vi.fn((rules: unknown) => rules),
 }));
-vi.mock('@/src/lib/models/waf-events', () => ({ getWafRuleMessages: vi.fn() }));
+mock.module('@/src/lib/models/waf-events', () => ({ getWafRuleMessages: vi.fn() }));
 
-vi.mock('@/src/lib/caddy', () => ({
+mock.module('@/src/lib/caddy', () => ({
   applyCaddyConfig: vi.fn().mockResolvedValue({ ok: true }),
 }));
 
-vi.mock('@/src/lib/api/auth', () => {
+mock.module('@/src/lib/api/auth', () => {
   const ApiAuthError = class extends Error {
     status: number;
     constructor(msg: string, status: number) {

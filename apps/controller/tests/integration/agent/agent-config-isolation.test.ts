@@ -2,7 +2,7 @@
  * One agent's answers may only shape its own config, or a rogue agent could route traffic on every
  * host in the fleet. Runs on the production transport, so routing is exercised for real.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -14,9 +14,9 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted: a Bun mock factory must be synchronous, and an async one hangs the file.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
 import { agentCaddyAdminTransport, setCaddyAdminTransport } from '../../../src/lib/caddy/admin';
 import {

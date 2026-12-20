@@ -1,5 +1,5 @@
 /** The notification state in the alert tables, with `now` injected: dedupe, quiet periods, batches. */
-import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -10,13 +10,14 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import {
   alertDeliveries,
   alertEvents,
   alertRules,
+  notificationChannels,
   settings,
   users,
 } from '../../../src/lib/db/schema';
@@ -213,10 +214,12 @@ describe('batches', () => {
     const failed = await getNotificationStatus();
     expect(failed.lastError).toContain('421 try later');
     expect(failed.pending).toBe(1);
-    const [delivery] = await ctx.db
-      .select()
+    // The push row is kept too, without the error; unordered, either could come first.
+    const [{ delivery }] = await ctx.db
+      .select({ delivery: alertDeliveries })
       .from(alertDeliveries)
-      .where(eq(alertDeliveries.status, 'pending'));
+      .innerJoin(notificationChannels, eq(notificationChannels.id, alertDeliveries.channelId))
+      .where(and(eq(alertDeliveries.status, 'pending'), eq(notificationChannels.builtin, 'email')));
     expect(delivery.attempts).toBe(1);
     expect(delivery.lastError).toContain('421 try later');
 

@@ -2,7 +2,7 @@
  * Alert channels, rules, history and digests over GraphQL: written and read back, secrets never
  * answered, a generated signing secret answered once, and every field refused to a non-admin.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { capabilitiesOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -14,7 +14,7 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import { graphql } from 'graphql';
 import { schema } from '../../../src/lib/graphql/schema';

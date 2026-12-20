@@ -2,7 +2,7 @@
  * Upstream errors from the counts agents relay: ingested with analytics off, matched to a proxy
  * host, raised at the threshold within the window, recovered after a quiet one.
  */
-import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -13,7 +13,7 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import { ingestAnalytics } from '../../../src/lib/agent/analytics-ingest';
 import { currentFleetConfig } from '../../../src/lib/agent/fleet-config';

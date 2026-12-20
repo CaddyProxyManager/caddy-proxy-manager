@@ -2,7 +2,7 @@
  * The real AsyncLocalStorage seam, not its wrappers: if the scope stops being consulted, an edit
  * silently becomes a live write.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -14,7 +14,7 @@ const { createTestDb } = await import('../../helpers/db');
 // A Bun mock factory must be synchronous; an async one never resolves and hangs the file.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import { settings, settingsStaged, users } from '../../../src/lib/db/schema';
 import { eq } from 'drizzle-orm';

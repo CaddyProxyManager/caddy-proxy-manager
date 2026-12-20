@@ -1,5 +1,5 @@
 /** AVATAR_GRAVATAR beats the Settings toggle, which defaults on. */
-import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { reloadConfig } from '@/tests/helpers/config';
@@ -13,7 +13,7 @@ const { createTestDb } = await import('../../helpers/db');
 // factory keeps the setting the env-override cases saved a moment earlier.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import { settings } from '../../../src/lib/db/schema';
 // Static so the db mock has run before the first beforeEach.

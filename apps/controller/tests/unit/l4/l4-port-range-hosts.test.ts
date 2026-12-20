@@ -1,5 +1,5 @@
 /** Port ranges and same-port upstreams through the L4 host model: what a save refuses and stores. */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -11,9 +11,9 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted: an async Bun mock factory never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({
+mock.module('../../../src/lib/audit', () => ({
   logAuditEvent: vi.fn(),
 }));
 

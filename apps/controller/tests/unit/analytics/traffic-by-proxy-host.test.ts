@@ -2,13 +2,13 @@
  * Folding per-Host-header totals onto host rows, where numbers go wrong with no query wrong:
  * a port left on the authority, a domain in another case, a multi-domain host reporting one.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 
 const queryHostTotals = vi.fn();
 const isAnalyticsEnabled = vi.fn();
 
-vi.mock('../../../src/lib/clickhouse/client', () => ({
+mock.module('../../../src/lib/clickhouse/client', () => ({
   queryHostTotals,
   isAnalyticsEnabled,
   querySummary: vi.fn(),

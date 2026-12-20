@@ -3,7 +3,7 @@
  * values change - not on every start, which reverted a password changed in the UI - and refuses
  * a username or @localhost email another account already signs in with.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -17,11 +17,11 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 // config caches the environment for the process; a restart with new values is a new process.
 const actualConfig = await import('../../../src/lib/config');
-vi.mock('../../../src/lib/config', () => ({
+mock.module('../../../src/lib/config', () => ({
   ...actualConfig,
   config: new Proxy(actualConfig.config, {
     get: (target, key) =>

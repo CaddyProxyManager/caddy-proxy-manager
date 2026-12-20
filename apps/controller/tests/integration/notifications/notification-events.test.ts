@@ -2,7 +2,7 @@
  * The events behind the admin notifications, each from its real source where one can run here: the
  * agent registry, the status an agent reports, a Caddy apply, and the background jobs.
  */
-import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -13,7 +13,7 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import type { AgentStatus } from '@cpm/shared';
 import { agents, settings, users } from '../../../src/lib/db/schema';

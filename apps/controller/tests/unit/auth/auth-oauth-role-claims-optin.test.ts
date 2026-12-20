@@ -2,7 +2,7 @@
  * AUTH_ALLOW_OAUTH_ROLE_FROM_CLAIMS=true opts out of the H3 enforcement: with a trusted IdP, the
  * user.create.before hook leaves role/status intact. The default-secure path is tested separately.
  */
-import { describe, it, expect, afterAll } from 'bun:test';
+import { describe, it, expect, afterAll, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { reloadConfig } from '@/tests/helpers/config';
@@ -23,12 +23,12 @@ const { createTestDb } = await import('../../helpers/db');
 // synchronous - an async one never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('better-auth', () => ({
+mock.module('better-auth', () => ({
   betterAuth: (options: any) => ({ options }),
 }));
-vi.mock('better-auth/plugins', () => ({
+mock.module('better-auth/plugins', () => ({
   genericOAuth: () => ({}),
   username: () => ({}),
 }));

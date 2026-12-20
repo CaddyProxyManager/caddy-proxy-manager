@@ -1,4 +1,4 @@
-import { afterEach, beforeEach } from 'bun:test';
+import { afterEach, beforeEach, mock } from 'bun:test';
 import { installFakeCaddy } from './helpers/caddy-admin';
 import { cleanupTestDbs, markTestBoundary } from './helpers/db';
 import { clearDotEnv } from './helpers/env';
@@ -44,13 +44,13 @@ afterEach(async () => {
 (globalThis as { __MIGRATIONS_RAN__?: boolean }).__MIGRATIONS_RAN__ = true;
 const actualAuth = await import('@/src/lib/auth');
 
-vi.mock('@/src/lib/auth', () => ({
+mock.module('@/src/lib/auth', () => ({
   ...actualAuth,
   auth: vi.fn().mockResolvedValue({
     user: { id: 1, email: 'test@example.com', name: 'Test User', role: 'admin' },
   }),
 }));
 
-vi.mock('@/src/lib/audit', () => ({
+mock.module('@/src/lib/audit', () => ({
   logAuditEvent: vi.fn(),
 }));

@@ -2,14 +2,14 @@
  * The proxy holds the 2FA policy and the setup flag for the process. Every path that writes them
  * must drop what is held, or a policy change waits for a restart.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '@/tests/helpers/db';
 
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 ctx.db = await createTestDb();
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('@/src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const schema = await import('@/src/lib/db/schema');
 const { mfaStandingForAccount } = await import('@/src/lib/auth/two-factor/policy');

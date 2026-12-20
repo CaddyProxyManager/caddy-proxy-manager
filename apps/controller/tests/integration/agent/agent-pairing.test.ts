@@ -2,7 +2,7 @@
  * An agent's secret runs Caddy admin calls on another host, so this pins what pairing refuses:
  * no cleartext secret, single-use credentials, bounded guessing, and no displacing a paired agent.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -14,7 +14,7 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted: an async Bun mock factory never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import { eq } from 'drizzle-orm';
 import * as schema from '../../../src/lib/db/schema';

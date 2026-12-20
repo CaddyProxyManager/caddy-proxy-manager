@@ -1,5 +1,5 @@
 /** The signal queries group by the client's Host header, so they are capped in time and rows. */
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 
 const ctx = vi.hoisted(() => ({
@@ -7,7 +7,7 @@ const ctx = vi.hoisted(() => ({
 }));
 
 const actual = await import('@/src/lib/clickhouse/client');
-vi.mock('@/src/lib/clickhouse/client', () => ({
+mock.module('@/src/lib/clickhouse/client', () => ({
   ...actual,
   isAnalyticsEnabled: async () => true,
   queryRows: async (sql: string, params: Record<string, unknown>) => {

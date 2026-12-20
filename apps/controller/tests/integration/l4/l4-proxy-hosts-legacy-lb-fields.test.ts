@@ -3,7 +3,7 @@
  * balancer no longer stores or returns them. Hosts saved by older versions may still carry them in
  * meta; they must be ignored, and dropped the next time the load balancer is saved.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -16,9 +16,9 @@ const { createTestDb } = await import('../../helpers/db');
 // A Bun mock factory must be synchronous; an async one never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({
+mock.module('../../../src/lib/audit', () => ({
   logAuditEvent: vi.fn(),
 }));
 

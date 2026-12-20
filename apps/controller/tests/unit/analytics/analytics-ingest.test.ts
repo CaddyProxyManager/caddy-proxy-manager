@@ -2,7 +2,7 @@
  * Agents are less trusted, so relayed rows are rebuilt field by field. A bad row is dropped and
  * counted, not fatal: a refused batch is resent every pass and would stall analytics for good.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '@/tests/helpers/db';
@@ -14,9 +14,9 @@ const ctx = vi.hoisted(() => ({
 }));
 
 const { createTestDb } = await import('@/tests/helpers/db');
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('@/src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('@/src/lib/clickhouse/client', () => ({
+mock.module('@/src/lib/clickhouse/client', () => ({
   isAnalyticsEnabled: async () => ctx.enabled,
   insertTrafficEvents: async (rows: unknown[], agentId: string) => {
     ctx.writes.push({ table: 'traffic', rows, agentId });

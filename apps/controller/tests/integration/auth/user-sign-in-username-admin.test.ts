@@ -4,7 +4,7 @@
  * another account's username, email or portal name; the change is audited, nobody else can make
  * it, and a refused username or email leaves every other field of the request unchanged.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { accessOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -20,12 +20,12 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
-vi.mock('next-intl/server', () => nextIntlServerMock());
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('next-intl/server', () => nextIntlServerMock());
+mock.module('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 const actualAuth = await import('@/src/lib/auth');
-vi.mock('@/src/lib/auth', () => ({
+mock.module('@/src/lib/auth', () => ({
   ...actualAuth,
   auth: vi.fn(async () => ({
     user: {
@@ -37,7 +37,7 @@ vi.mock('@/src/lib/auth', () => ({
   })),
 }));
 const actualApiAuth = await import('@/src/lib/api/auth');
-vi.mock('@/src/lib/api/auth', () => {
+mock.module('@/src/lib/api/auth', () => {
   const result = () => ({
     userId: ctx.caller.userId,
     role: ctx.caller.role,

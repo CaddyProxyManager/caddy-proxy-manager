@@ -3,7 +3,7 @@
  * matches only tagged hosts, a quiet period and a silence suppress, Needs attention items are
  * raised and cleared, and the history shows each delivery.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -18,9 +18,9 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 const realAttention = await import('../../../src/lib/attention');
-vi.mock('../../../src/lib/attention', () => ({
+mock.module('../../../src/lib/attention', () => ({
   ...realAttention,
   collectAttention: async () => ({ items: ctx.attention, skipped: [], truncated: 0 }),
 }));

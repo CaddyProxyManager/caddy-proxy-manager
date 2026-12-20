@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 
 const policy = vi.hoisted(() => ({
@@ -6,11 +6,11 @@ const policy = vi.hoisted(() => ({
   facts: { passkeyCount: 0, createdAt: '2026-01-01T00:00:00.000Z' as string | null },
 }));
 
-vi.mock('../../../src/lib/settings', () => ({
+mock.module('../../../src/lib/settings', () => ({
   getTwoFactorPolicySettings: async () => policy.stored,
 }));
 
-vi.mock('../../../src/lib/auth/two-factor/facts', () => ({
+mock.module('../../../src/lib/auth/two-factor/facts', () => ({
   accountMfaFacts: async () => policy.facts,
   accountPasskeyCount: async () => policy.facts.passkeyCount,
 }));

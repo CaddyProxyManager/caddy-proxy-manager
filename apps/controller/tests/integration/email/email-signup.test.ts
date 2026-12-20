@@ -2,16 +2,15 @@
  * Email self-registration against a real database. In e2e a failure is a bare 422 - Better Auth
  * hides the database message - so this boots the same code where it surfaces.
  */
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { createTestDatabase } from '@/tests/helpers/db';
 import { TEST_ENV } from '@/tests/helpers/env';
 import { reloadConfig } from '@/tests/helpers/config';
 import { reloadDbModule } from '@/tests/helpers/fresh-db';
-import { vi } from '@/tests/helpers/vi';
 import { nextIntlServerMock } from '@/tests/helpers/next-intl';
 
 // The sign-up hook words a password refusal through next-intl, which needs a request scope.
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('next-intl/server', () => nextIntlServerMock());
 
 const cleanups: Array<() => void | Promise<void>> = [];
 

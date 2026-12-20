@@ -2,7 +2,7 @@
  * The settings service: resolution order, validation, and secrets at rest. "Stored, else
  * environment, else default" is what keeps an unmigrated deployment reading what it read before.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -16,7 +16,7 @@ const schemaModule = await import('@/src/lib/db/schema');
 // synchronous - an async one never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('@/src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const registry = await import('@/src/lib/settings/registry');
 const {

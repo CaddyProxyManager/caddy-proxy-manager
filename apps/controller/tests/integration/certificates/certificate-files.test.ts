@@ -3,7 +3,7 @@
  * most of this is about what it cannot do: write another agent's certificate, store a key that is
  * not the certificate's, or get its key into another agent's config.
  */
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { AgentCommand, CertificateFileResult } from '@cpm/shared';
@@ -16,7 +16,7 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted: a Bun mock factory must be synchronous, and an async one hangs the file.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import { eq } from 'drizzle-orm';
 import { logAuditEvent } from '../../../src/lib/audit';

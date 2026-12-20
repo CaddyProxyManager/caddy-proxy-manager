@@ -3,7 +3,7 @@
  * verifies the model persists them. Before 2026-05 the spec documented snake_case while the model
  * expected camelCase, so the spread silently dropped `geoblock_mode`, `ssl_forced` and others.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { accessOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -17,15 +17,15 @@ const { createTestDb } = await import('../../helpers/db');
 // synchronous - an async one never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({
+mock.module('../../../src/lib/audit', () => ({
   logAuditEvent: vi.fn(),
 }));
 
 const actualApiAuth = await import('../../../src/lib/api/auth');
 
-vi.mock('../../../src/lib/api/auth', () => {
+mock.module('../../../src/lib/api/auth', () => {
   return {
     ...actualApiAuth,
     requireApiUser: vi.fn().mockResolvedValue({

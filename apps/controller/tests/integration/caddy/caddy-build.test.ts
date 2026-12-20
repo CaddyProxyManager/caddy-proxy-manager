@@ -3,7 +3,7 @@
  * (what the admin selected) vs *applied* (what the binary was built with). Generation uses the
  * intersection - Caddy rejects a whole document naming a module it lacks.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -15,7 +15,7 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted out of the factory: a Bun mock factory must be synchronous, or the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const {
   applyCaddyBuild,

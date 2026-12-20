@@ -1,5 +1,5 @@
 /** Schedules, slot claims, runs, catch-up and their signals, on both dialects, to a local folder. */
-import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { capabilitiesOf } from '@/tests/helpers/access';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,7 +11,7 @@ import type { TestDb } from '../../helpers/db';
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 const { createTestDb } = await import('../../helpers/db');
 ctx.db = await createTestDb();
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import * as schema from '../../../src/lib/db/schema';
 const { createDestination } = await import('../../../src/lib/backup/destinations');

@@ -2,7 +2,7 @@
  * Migrating a real pre-3.0 SQLite database into PostgreSQL. The fixture runs the SQLite
  * migrations every 3.0 deployment ran, so this exercises the shapes an upgrade actually meets.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -23,7 +23,7 @@ const schemaModule = await import('@/src/lib/db/schema');
 // synchronous - an async one never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('@/src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const { importLegacyDatabase } = await import('@/src/lib/migration/import');
 const { decryptSecret, encryptSecret } = await import('@/src/lib/secrets');

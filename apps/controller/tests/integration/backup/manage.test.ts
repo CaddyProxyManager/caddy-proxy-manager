@@ -1,7 +1,7 @@
 /** The audited layer the dashboard and GraphQL share: one event per change, no secret in a view. */
 import { graphql } from 'graphql';
 import { capabilitiesOf } from '@/tests/helpers/access';
-import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,7 +12,7 @@ import type { TestDb } from '../../helpers/db';
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 const { createTestDb } = await import('../../helpers/db');
 ctx.db = await createTestDb();
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const manage = await import('../../../src/lib/backup/manage');
 const { schema: gqlSchema } = await import('../../../src/lib/graphql/schema');

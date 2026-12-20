@@ -1,5 +1,5 @@
 /** With analytics off, the overview must not query a ClickHouse that is not there and 500. */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import type { TestDb } from '@/tests/helpers/db';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -14,9 +14,9 @@ const ch = vi.hoisted(() => ({
   bucketSizeForDuration: (seconds: number) => (seconds <= 3600 ? 300 : 3600),
 }));
 
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ({}) as TestDb));
-vi.mock('@/src/lib/clickhouse/client', () => ch);
-vi.mock('@/src/lib/agent/client', () => ({
+mock.module('@/src/lib/db', () => dbModuleMock(() => ({}) as TestDb));
+mock.module('@/src/lib/clickhouse/client', () => ch);
+mock.module('@/src/lib/agent/client', () => ({
   getAllAgentStatuses: vi
     .fn()
     .mockResolvedValue([

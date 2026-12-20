@@ -3,14 +3,13 @@
  * authenticator: the plugin verifies without requiring user verification, and CPM's hooks add
  * that, the ten-minute registration window and the lock-out guard on top.
  */
-import { afterEach, describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, mock } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 import { createTestDatabase } from '@/tests/helpers/db';
 import { TEST_ENV } from '@/tests/helpers/env';
 import { reloadConfig } from '@/tests/helpers/config';
 import { reloadDbModule } from '@/tests/helpers/fresh-db';
 import { nextIntlServerMock } from '@/tests/helpers/next-intl';
-import { vi } from '@/tests/helpers/vi';
 import {
   type SoftwareCredential,
   authenticationResponse,
@@ -19,7 +18,7 @@ import {
 } from '@/tests/helpers/webauthn';
 
 // CPM's refusals are worded through next-intl, which needs a request scope.
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('next-intl/server', () => nextIntlServerMock());
 
 const ORIGIN = 'http://localhost:3000';
 const RP_ID = 'localhost';

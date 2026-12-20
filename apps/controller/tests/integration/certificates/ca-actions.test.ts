@@ -3,7 +3,7 @@
  * can issue, what it issues chains to it and is stored, a revoke sticks, and each refusal reaches
  * the dialog as the catalog's sentence rather than a raw code.
  */
-import { beforeAll, beforeEach, describe, expect, it } from 'bun:test';
+import { beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { X509Certificate } from 'node:crypto';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -17,10 +17,10 @@ const { createTestDb } = await import('../../helpers/db');
 // A Bun mock factory must be synchronous; an async one never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
-vi.mock('next-intl/server', () => nextIntlServerMock());
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-vi.mock('@/src/lib/auth', () => ({
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('next-intl/server', () => nextIntlServerMock());
+mock.module('next/cache', () => ({ revalidatePath: vi.fn() }));
+mock.module('@/src/lib/auth', () => ({
   requireUser: vi.fn(async () => ({ user: { id: '1', role: 'admin' } })),
 }));
 

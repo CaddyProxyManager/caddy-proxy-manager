@@ -1,5 +1,5 @@
 /** Pins what gets downloaded: each download counts against the account's daily MaxMind limit. */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,9 +12,9 @@ const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb, pushes: 0 }));
 // A Bun mock factory must be synchronous; an async one never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('@/src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('@/src/lib/agent/fleet-config', () => ({
+mock.module('@/src/lib/agent/fleet-config', () => ({
   currentFleetConfig: async () => ({ clickhouse: null, analytics: false, geoip: null }),
   pushFleetConfig: async () => {
     ctx.pushes += 1;

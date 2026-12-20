@@ -3,7 +3,7 @@
  * sign-in source hands out only roles its writer holds and links accounts only for whoever holds
  * everything, and taking or restoring a backup is for whoever holds everything.
  */
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -14,7 +14,7 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import { BUILT_IN_ROLES } from '../../../src/lib/roles/built-in';
 import { type Capability, capabilitySetOf } from '../../../src/lib/roles/capabilities';

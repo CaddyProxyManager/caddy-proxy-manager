@@ -3,10 +3,9 @@
  * read from the plugin's docs, which say nothing about audience, recipient or signature wrapping.
  * Every refusal must leave the browser without a session and the database without a user.
  */
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, mock } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { nextIntlServerMock } from '@/tests/helpers/next-intl';
-import { vi } from '@/tests/helpers/vi';
 import { CookieJar, bootSaml, outcome, registerSamlCleanup } from '@/tests/helpers/saml-harness';
 import {
   buildAssertion,
@@ -16,7 +15,7 @@ import {
   wrapInResponse,
 } from '@/tests/helpers/saml-idp';
 
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('next-intl/server', () => nextIntlServerMock());
 registerSamlCleanup();
 
 const REGISTRATION = { env: { AUTH_ALLOW_OAUTH_REGISTRATION: 'true' } };

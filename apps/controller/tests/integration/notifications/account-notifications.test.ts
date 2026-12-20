@@ -1,5 +1,5 @@
 /** The account-security notifications: auto-disable, the last admin kept, admin locks, new admins. */
-import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '@/tests/helpers/db';
@@ -8,7 +8,7 @@ const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 const schemaModule = await import('@/src/lib/db/schema');
 ctx.db = await createTestDb();
 
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('@/src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const { recordAccountFailure } = await import('@/src/lib/auth/account-failures');
 type AccountLockPolicy = import('@/src/lib/auth/rate-limit').AccountLockPolicy;

@@ -2,16 +2,16 @@
  * PUT /api/v1/caddy/modules is a second write path into the module selection, so it must obey the
  * Settings UI's rules: refuse a selection disabling a module in use, regenerate the config on save.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { accessOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 
-vi.mock('@/src/lib/settings', () => ({
+mock.module('@/src/lib/settings', () => ({
   getCaddyBuildSettings: vi.fn().mockResolvedValue(null),
   saveCaddyBuildSettings: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock('@/src/lib/caddy/image-build', () => ({
+mock.module('@/src/lib/caddy/image-build', () => ({
   sanitizeCaddyBuildSettings: vi.fn((input: unknown) => input),
   getCaddyBuildDiff: vi.fn().mockResolvedValue({
     appliedSpecs: [],
@@ -22,15 +22,15 @@ vi.mock('@/src/lib/caddy/image-build', () => ({
   }),
 }));
 
-vi.mock('@/src/lib/caddy/image-build/conflicts', () => ({
+mock.module('@/src/lib/caddy/image-build/conflicts', () => ({
   describeModuleConflicts: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock('@/src/lib/caddy', () => ({
+mock.module('@/src/lib/caddy', () => ({
   applyCaddyConfig: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock('@/src/lib/api/auth', () => {
+mock.module('@/src/lib/api/auth', () => {
   const ApiAuthError = class extends Error {
     status: number;
     constructor(msg: string, status: number) {

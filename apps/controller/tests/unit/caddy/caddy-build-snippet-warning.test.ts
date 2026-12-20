@@ -1,5 +1,5 @@
 /** The warning is rendered from the catalog, and its English must still read right. */
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { createTranslator } from 'next-intl';
 import messages from '../../../messages/en.json';
@@ -7,18 +7,18 @@ import messages from '../../../messages/en.json';
 type Host = { name: string; enabled: boolean; customCaddyfile: string | null };
 const ctx = vi.hoisted(() => ({ hosts: [] as Host[], enabled: [] as string[] }));
 
-vi.mock('@/src/lib/caddy/image-build', () => ({
+mock.module('@/src/lib/caddy/image-build', () => ({
   resolveEnabledModuleIds: vi.fn().mockImplementation(() => ctx.enabled),
 }));
-vi.mock('@/src/lib/models/proxy-hosts', () => ({
+mock.module('@/src/lib/models/proxy-hosts', () => ({
   listProxyHosts: vi.fn().mockImplementation(async () => ctx.hosts),
 }));
-vi.mock('@/src/lib/models/l4-proxy-hosts', () => ({ listEnabledL4ProxyHostIds: vi.fn() }));
-vi.mock('@/src/lib/models/host-agents', () => ({
+mock.module('@/src/lib/models/l4-proxy-hosts', () => ({ listEnabledL4ProxyHostIds: vi.fn() }));
+mock.module('@/src/lib/models/host-agents', () => ({
   listHostAssignments: vi.fn(),
   servedByAgent: vi.fn(),
 }));
-vi.mock('@/src/lib/settings', () => ({
+mock.module('@/src/lib/settings', () => ({
   getDnsProviderSettings: vi.fn(),
   getGeoBlockSettings: vi.fn(),
   getWafSettings: vi.fn(),

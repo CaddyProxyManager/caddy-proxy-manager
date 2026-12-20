@@ -3,7 +3,7 @@
  * other mitigated requests go out as `kind: "security"` with a cursor of their own, outside the
  * chain, credentials redacted as stored. The queue never waits for a slow sink.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,10 +14,10 @@ import type { TestDb } from '@/tests/helpers/db';
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 
 const { createTestDb } = await import('@/tests/helpers/db');
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('@/src/lib/db', () => dbModuleMock(() => ctx.db));
 
 // Analytics on, with nowhere to write: the queue is what is under test.
-vi.mock('@/src/lib/clickhouse/client', () => ({
+mock.module('@/src/lib/clickhouse/client', () => ({
   isAnalyticsEnabled: async () => true,
   insertTrafficEvents: async () => {},
   insertWafEvents: async () => {},

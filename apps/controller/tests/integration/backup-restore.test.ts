@@ -1,5 +1,5 @@
 /** Secrets must survive a restore onto a deployment with a different encryption key. */
-import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,7 +15,7 @@ const { createTestDb } = await import('../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import * as schema from '../../src/lib/db/schema';
 import { config } from '../../src/lib/config';

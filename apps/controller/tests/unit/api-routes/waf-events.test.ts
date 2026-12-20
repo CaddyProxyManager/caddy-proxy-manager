@@ -1,13 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { accessOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 
-vi.mock('@/src/lib/models/waf-events', () => ({
+mock.module('@/src/lib/models/waf-events', () => ({
   listWafEvents: vi.fn(),
   countWafEvents: vi.fn(),
 }));
 
-vi.mock('@/src/lib/api/auth', () => {
+mock.module('@/src/lib/api/auth', () => {
   const ApiAuthError = class extends Error {
     status: number;
     constructor(msg: string, status: number) {

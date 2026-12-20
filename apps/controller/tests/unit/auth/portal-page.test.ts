@@ -3,14 +3,14 @@
  * undeclared port gets the reason instead, a rid beside rd is ignored, and repeated rd/rid
  * parameters are refused.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { createTestDb } from '@/tests/helpers/db';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 
 // Settings resolve through the database: its own, not the app's connection every file shares.
 const testDb = await createTestDb();
-vi.mock('@/src/lib/db', () => dbModuleMock(() => testDb));
+mock.module('@/src/lib/db', () => dbModuleMock(() => testDb));
 
 const { testTranslator } = await import('../../helpers/next-intl');
 
@@ -21,22 +21,22 @@ const fa = vi.hoisted(() => ({
   redirectIntentWantsCaptcha: vi.fn(),
 }));
 
-vi.mock('../../../src/lib/auth', () => ({ auth: vi.fn().mockResolvedValue(null) }));
-vi.mock('../../../src/lib/auth/policy', () => ({
+mock.module('../../../src/lib/auth', () => ({ auth: vi.fn().mockResolvedValue(null) }));
+mock.module('../../../src/lib/auth/policy', () => ({
   localUsersDisabled: vi.fn().mockResolvedValue(false),
 }));
-vi.mock('../../../src/lib/models/oauth-providers', () => ({
+mock.module('../../../src/lib/models/oauth-providers', () => ({
   getProviderDisplayList: vi.fn().mockResolvedValue([]),
 }));
-vi.mock('../../../src/lib/models/forward-auth', () => fa);
-vi.mock('../../../src/lib/captcha/settings', () => ({
+mock.module('../../../src/lib/models/forward-auth', () => fa);
+mock.module('../../../src/lib/captcha/settings', () => ({
   getActiveCaptcha: vi.fn().mockResolvedValue(null),
 }));
-vi.mock('../../../src/lib/http/client-ip', () => ({
+mock.module('../../../src/lib/http/client-ip', () => ({
   getClientIp: vi.fn().mockResolvedValue('203.0.113.9'),
 }));
-vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
-vi.mock('next-intl/server', () => ({
+mock.module('next/headers', () => ({ headers: async () => new Headers() }));
+mock.module('next-intl/server', () => ({
   getTranslations: async (namespace?: string) => testTranslator(namespace),
 }));
 

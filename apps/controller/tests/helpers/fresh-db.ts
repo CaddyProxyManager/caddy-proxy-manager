@@ -1,4 +1,4 @@
-import { vi } from './vi';
+import { mock } from 'bun:test';
 import { fresh } from './fresh';
 
 export type ReloadedDb = {
@@ -15,13 +15,13 @@ export async function reloadDbModule(): Promise<ReloadedDb> {
   const schema = (await import(
     `@/src/lib/db/schema${fresh()}`
   )) as typeof import('@/src/lib/db/schema');
-  vi.mock('@/src/lib/db/schema', () => ({ ...schema }));
+  mock.module('@/src/lib/db/schema', () => ({ ...schema }));
 
   const connection = await import(`@/src/lib/db/connection${fresh()}`);
-  vi.mock('@/src/lib/db/connection', () => ({ ...connection }));
+  mock.module('@/src/lib/db/connection', () => ({ ...connection }));
 
   const dbModule = (await import(`@/src/lib/db${fresh()}`)) as typeof import('@/src/lib/db');
-  vi.mock('@/src/lib/db', () => ({ ...dbModule }));
+  mock.module('@/src/lib/db', () => ({ ...dbModule }));
 
   return { dbModule, schema };
 }

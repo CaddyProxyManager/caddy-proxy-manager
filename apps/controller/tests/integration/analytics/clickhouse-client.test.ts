@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import type { SettingDefinition } from '@/src/lib/settings/registry';
 
@@ -6,7 +6,7 @@ import type { SettingDefinition } from '@/src/lib/settings/registry';
  * resolve.ts's environment layer with nothing stored, so `stubEnv` reaches the client without a
  * schema per test. Whether a stored value wins is tested in resolve.ts's own suite.
  */
-vi.mock('@/src/lib/settings/resolve', () => ({
+mock.module('@/src/lib/settings/resolve', () => ({
   getSetting: async (definition: SettingDefinition) => {
     const raw = process.env[definition.env];
     if (raw === undefined) return definition.default;
@@ -47,7 +47,7 @@ describe('clickhouse client analytics enablement', () => {
       close: vi.fn(),
     }));
 
-    vi.mock('@clickhouse/client', () => ({
+    mock.module('@clickhouse/client', () => ({
       createClient,
     }));
 
@@ -79,7 +79,7 @@ describe('clickhouse client analytics enablement', () => {
     vi.stubEnv('CLICKHOUSE_PASSWORD', '');
 
     const createClient = vi.fn();
-    vi.mock('@clickhouse/client', () => ({ createClient }));
+    mock.module('@clickhouse/client', () => ({ createClient }));
 
     const { isAnalyticsEnabled, querySummary } = await import('@/src/lib/clickhouse/client');
 
@@ -109,7 +109,7 @@ describe('clickhouse client analytics enablement', () => {
       json: async () => [{ create_table_query: 'TTL ts + toIntervalDay(30)' }],
     }));
 
-    vi.mock('@clickhouse/client', () => ({
+    mock.module('@clickhouse/client', () => ({
       createClient: vi.fn(() => ({ query, command, insert: vi.fn(), close: vi.fn() })),
     }));
 
@@ -140,7 +140,7 @@ describe('clickhouse client analytics enablement', () => {
       json: async () => [{ create_table_query: 'TTL ts + toIntervalDay(90)' }],
     }));
 
-    vi.mock('@clickhouse/client', () => ({
+    mock.module('@clickhouse/client', () => ({
       createClient: vi.fn(() => ({ query, command, insert: vi.fn(), close: vi.fn() })),
     }));
 
@@ -162,7 +162,7 @@ describe('clickhouse client analytics enablement', () => {
   it('falls back to the default when CLICKHOUSE_RETENTION_DAYS is not a positive integer', async () => {
     vi.stubEnv('CLICKHOUSE_PASSWORD', 'test-clickhouse-password');
     vi.stubEnv('CLICKHOUSE_RETENTION_DAYS', 'not-a-number');
-    vi.mock('@clickhouse/client', () => ({ createClient: vi.fn() }));
+    mock.module('@clickhouse/client', () => ({ createClient: vi.fn() }));
 
     const { getRetentionDays } = await import('@/src/lib/clickhouse/client');
     await expect(getRetentionDays()).resolves.toBe(30);
@@ -201,7 +201,7 @@ describe('clickhouse client analytics enablement', () => {
         return { json: async () => [{ create_table_query: 'TTL ts + toIntervalDay(30)' }] };
       },
     );
-    vi.mock('@clickhouse/client', () => ({
+    mock.module('@clickhouse/client', () => ({
       createClient: vi.fn(() => ({ query, command, insert, close: vi.fn() })),
     }));
     return calls;
@@ -361,7 +361,7 @@ describe('clickhouse client analytics enablement', () => {
       ],
     });
 
-    vi.mock('@clickhouse/client', () => ({
+    mock.module('@clickhouse/client', () => ({
       createClient: vi.fn(() => ({ query, command: vi.fn(), insert: vi.fn(), close: vi.fn() })),
     }));
 
@@ -382,7 +382,7 @@ describe('clickhouse client analytics enablement', () => {
     vi.stubEnv('CLICKHOUSE_PASSWORD', 'test-clickhouse-password');
 
     const query = vi.fn().mockResolvedValue({ json: async () => [{ value: '0' }] });
-    vi.mock('@clickhouse/client', () => ({
+    mock.module('@clickhouse/client', () => ({
       createClient: vi.fn(() => ({ query, command: vi.fn(), insert: vi.fn(), close: vi.fn() })),
     }));
 
@@ -426,7 +426,7 @@ describe('per-country analytics', () => {
       const hit = answers.find((a) => a.match.test(args.query));
       return { json: async () => hit?.rows ?? [] };
     });
-    vi.mock('@clickhouse/client', () => ({
+    mock.module('@clickhouse/client', () => ({
       createClient: vi.fn(() => ({ query, command: vi.fn(), insert: vi.fn(), close: vi.fn() })),
     }));
     return calls;

@@ -13,6 +13,7 @@ import {
   expect,
   it,
   setDefaultTimeout,
+  mock,
 } from 'bun:test';
 import type { AgentDesiredState, AgentServerEvent, AgentStatus } from '@cpm/shared';
 import { vi } from '@/tests/helpers/vi';
@@ -25,7 +26,7 @@ setDefaultTimeout(20_000);
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 const { createTestDb } = await import('../../helpers/db');
 ctx.db = await createTestDb();
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import * as schema from '../../../src/lib/db/schema';
 const registry = await import('../../../src/lib/agent/registry');

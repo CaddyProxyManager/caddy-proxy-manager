@@ -2,12 +2,12 @@
  * The gate sending bcrypt-hashed users to the reset screen. Its failure modes are asymmetric -
  * gating a federated user with no password locks them out - so the negative cases matter more.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import bcrypt from 'bcryptjs';
 
-vi.mock('@/src/lib/models/user', () => ({ getUserById: vi.fn() }));
-vi.mock('@/src/lib/settings', () => ({ isLegacyPasswordChangeRequired: vi.fn() }));
+mock.module('@/src/lib/models/user', () => ({ getUserById: vi.fn() }));
+mock.module('@/src/lib/settings', () => ({ isLegacyPasswordChangeRequired: vi.fn() }));
 
 import { requiresLegacyPasswordChange } from '@/src/lib/services/legacy-password';
 import { getUserById } from '@/src/lib/models/user';

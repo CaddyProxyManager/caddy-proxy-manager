@@ -2,7 +2,7 @@
  * The first-run setup state machine. The stage is derived from what exists, so the cases pinned
  * are the ambiguous ones: halfway through, an upgrade from before setup, a restart in either.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,7 +22,7 @@ const schemaModule = await import('@/src/lib/db/schema');
 // synchronous - an async one never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('@/src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const {
   backfillSetupCompletion,

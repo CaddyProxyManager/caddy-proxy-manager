@@ -2,14 +2,14 @@
  * What binds a token beyond its scope: its owner's two-factor policy, the per-account limit under
  * concurrent creates, and an expiry that never silently becomes "never".
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
 
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 const { createTestDb } = await import('../../helpers/db');
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const { users, apiTokens } = await import('../../../src/lib/db/schema');
 const { createApiToken, MAX_TOKENS_PER_USER } = await import('../../../src/lib/models/api-tokens');

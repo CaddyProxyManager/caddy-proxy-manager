@@ -4,7 +4,7 @@
  * whose model needs something a test has no way to give (Coraza on an agent, a plugin registry)
  * still runs its apply, and fails it with a recorded reason instead of applying half of it.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { graphql } from 'graphql';
 import { vi } from '@/tests/helpers/vi';
@@ -17,7 +17,7 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import * as schema from '../../../src/lib/db/schema';
 import {

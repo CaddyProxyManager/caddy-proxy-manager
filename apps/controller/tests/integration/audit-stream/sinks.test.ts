@@ -2,7 +2,7 @@
  * Audit sinks as saved: what each kind requires, what is refused, and that an HTTP sink's URL and
  * auth header value stay encrypted and are never shown back.
  */
-import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { accessOf } from '@/tests/helpers/access';
 import { capabilitiesOf } from '@/tests/helpers/access';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -16,7 +16,7 @@ import type { TestDb } from '@/tests/helpers/db';
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 
 const { createTestDb } = await import('@/tests/helpers/db');
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('@/src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const { createSink, deleteSink, listSinks, updateSink } = await import('@/src/lib/audit-stream');
 const { auditEventRow, insertAuditRows } = await import('@/src/lib/audit');

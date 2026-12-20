@@ -4,7 +4,7 @@
  * a bind by UPN, disabled accounts, and AD's refusal of simple binds in the clear. Skips without
  * Docker.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
 import { authenticateLdap, testLdapConnection } from '@/src/lib/ldap/client';
 import {
@@ -26,9 +26,8 @@ import {
   type TestActiveDirectory,
   startActiveDirectory,
 } from '@/tests/helpers/samba-ad';
-import { vi } from '@/tests/helpers/vi';
 
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('next-intl/server', () => nextIntlServerMock());
 
 const ORIGIN = 'http://localhost:3000';
 const ALICE_DN = `CN=Alice Example,CN=Users,${AD_BASE_DN}`;

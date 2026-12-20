@@ -4,7 +4,7 @@
  * permission model is only a refactor while this passes. `UPDATE_GOLDEN=1` rewrites the file,
  * which is for adding a dimension, never for making a red run green.
  */
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, mock } from 'bun:test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { vi } from '@/tests/helpers/vi';
@@ -17,9 +17,9 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
 import type { GraphQLFieldResolver } from 'graphql';
 import { schema as servedSchema } from '../../../src/lib/graphql/schema';

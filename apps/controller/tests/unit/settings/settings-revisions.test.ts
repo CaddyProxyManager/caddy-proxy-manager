@@ -2,22 +2,22 @@
  * History names each apply from its stored keys, in the reader's language; `summary` stays as
  * written, and a row with unreadable keys still shows something.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
 
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 
-// bun runs a vi.mock factory synchronously, so its helpers are imported above it.
+// bun runs a mock.module factory synchronously, so its helpers are imported above it.
 const { createTestDb } = await import('../../helpers/db');
 
 // Hoisted: an async Bun mock factory never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/caddy', () => ({
+mock.module('../../../src/lib/caddy', () => ({
   applyCaddyConfig: vi.fn().mockResolvedValue({ ok: true }),
   buildCaddyDocument: vi.fn().mockResolvedValue({}),
 }));

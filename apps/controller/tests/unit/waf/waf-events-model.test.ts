@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 
-vi.mock('@/src/lib/clickhouse/client', () => ({
+mock.module('@/src/lib/clickhouse/client', () => ({
   queryWafCount: vi.fn(),
   queryWafCountWithSearch: vi.fn(),
   queryWafEventStatsWithSearch: vi.fn(),

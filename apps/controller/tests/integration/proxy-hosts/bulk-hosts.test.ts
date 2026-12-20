@@ -2,7 +2,7 @@
  * Integration: bulk host changes against a real database - all or nothing, one audit row per host,
  * exactly one apply - and the dashboard actions' per-id permission check.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { accessOf } from '@/tests/helpers/access';
 import { capabilitiesOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
@@ -12,17 +12,20 @@ import { createTestDb, type TestDb } from '../../helpers/db';
 
 let db: TestDb;
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
 const applyCaddyConfig = vi.fn(async () => {});
 // The GraphQL resolvers reach certificate-files, which needs the per-agent apply too.
-vi.mock('../../../src/lib/caddy', () => ({ applyCaddyConfig, applyCaddyConfigToAgent: vi.fn() }));
-vi.mock('next-intl/server', () => nextIntlServerMock());
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+mock.module('../../../src/lib/caddy', () => ({
+  applyCaddyConfig,
+  applyCaddyConfigToAgent: vi.fn(),
+}));
+mock.module('next-intl/server', () => nextIntlServerMock());
+mock.module('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 const actualPermissions = await import('../../../src/lib/users/permissions');
 type Access = Awaited<ReturnType<typeof actualPermissions.requireReach>>;
 let access: Access;
-vi.mock('../../../src/lib/users/permissions', () => ({
+mock.module('../../../src/lib/users/permissions', () => ({
   ...actualPermissions,
   requireReach: async () => access,
 }));

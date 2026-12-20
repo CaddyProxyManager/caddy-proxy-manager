@@ -2,7 +2,7 @@
  * Each check stands between an unauthenticated POST and deleted sessions, so tokens are really
  * signed and verified against a JWKS; a mocked `jwtVerify` would pass anything.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { SignJWT, exportJWK, generateKeyPair } from 'jose';
 import { vi } from '@/tests/helpers/vi';
 import { clearDiscoveryCache, useOidcFetcher } from '@/src/lib/auth/oidc/claims';
@@ -12,7 +12,7 @@ import { spentNonces } from '@/src/lib/db/schema';
 
 // Spent values are shared by every replica, so they live in the database.
 const testDb = await createTestDb();
-vi.mock('@/src/lib/db', () => dbModuleMock(() => testDb));
+mock.module('@/src/lib/db', () => dbModuleMock(() => testDb));
 import {
   clearJwksCache,
   rememberLogoutJti,

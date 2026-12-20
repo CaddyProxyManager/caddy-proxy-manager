@@ -2,7 +2,7 @@
  * Integration: deleting a certificate a host still uses is refused, since the `set null` foreign
  * key would otherwise move that host to ACME without anyone asking.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '../../helpers/db';
@@ -13,11 +13,11 @@ import { DomainError } from '../../../src/lib/errors/domain-error';
 let db: TestDb;
 let dashboardCertificateId: number | null = null;
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 const applyCaddyConfig = vi.fn(async () => {});
-vi.mock('../../../src/lib/caddy', () => ({ applyCaddyConfig }));
-vi.mock('../../../src/lib/settings', () => ({
+mock.module('../../../src/lib/caddy', () => ({ applyCaddyConfig }));
+mock.module('../../../src/lib/settings', () => ({
   getDashboardSettings: async () => ({
     enabled: false,
     domain: '',

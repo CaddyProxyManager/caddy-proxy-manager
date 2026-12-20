@@ -1,14 +1,17 @@
 /** Integration: host sets group L4 hosts and switch them together through the bulk path. */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '../../helpers/db';
 
 let db: TestDb;
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
 const applyCaddyConfig = vi.fn(async () => {});
-vi.mock('../../../src/lib/caddy', () => ({ applyCaddyConfig, applyCaddyConfigToAgent: vi.fn() }));
+mock.module('../../../src/lib/caddy', () => ({
+  applyCaddyConfig,
+  applyCaddyConfigToAgent: vi.fn(),
+}));
 
 import { eq } from 'drizzle-orm';
 import * as schema from '../../../src/lib/db/schema';

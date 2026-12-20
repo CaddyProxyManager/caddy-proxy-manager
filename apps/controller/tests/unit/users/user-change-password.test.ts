@@ -2,7 +2,7 @@
  * POST /api/user/change-password. Must end every other session, forward-auth included, and a first
  * password on a provider account is a new way in, so it needs a fresh sign-in.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { nextIntlServerMock } from '../../helpers/next-intl';
@@ -19,14 +19,14 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted: an async Bun mock factory never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('@/src/lib/models/audit', () => ({ createAuditEvent: vi.fn() }));
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('@/src/lib/models/audit', () => ({ createAuditEvent: vi.fn() }));
+mock.module('next-intl/server', () => nextIntlServerMock());
 
 // Only the session and its age vary; the freshness rule stays real.
 const actualAuth = await import('@/src/lib/auth');
-vi.mock('@/src/lib/auth', () => ({
+mock.module('@/src/lib/auth', () => ({
   ...actualAuth,
   auth: async () => ({ user: { id: String(ctx.userId), email: 'u@example.com', role: 'user' } }),
   getCurrentSessionInfo: async () => ctx.session,

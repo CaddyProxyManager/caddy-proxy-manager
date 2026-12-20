@@ -15,7 +15,7 @@ function mocked(item: unknown): unknown {
   return item;
 }
 
-/** Runs at once: Bun does not hoist `vi.mock`, so declare this above the one that uses it. */
+/** Runs at once: `mock.module` is not hoisted (only `vi.mock` is, since Bun 1.5), so declare this first. */
 function hoisted<T>(factory: () => T): T {
   return factory();
 }

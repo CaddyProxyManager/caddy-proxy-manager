@@ -2,7 +2,7 @@
  * CPM-API-001: a code disclosed to another subdomain, scheme or port must not be redeemable there,
  * and a token for one origin must never become a global bearer credential.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { NextRequest } from 'next/server';
@@ -14,7 +14,7 @@ const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 // until a value is stored.
 process.env.FORWARD_AUTH_ALLOWED_PORTS = '8443, 9443';
 
-// bun evaluates a vi.mock factory synchronously while linking, so the helpers it needs
+// bun evaluates a mock.module factory synchronously while linking, so the helpers it needs
 // are imported above it rather than awaited inside it.
 const { createTestDb } = await import('../../helpers/db');
 const { testTranslator } = await import('../../helpers/next-intl');
@@ -22,10 +22,10 @@ const { testTranslator } = await import('../../helpers/next-intl');
 // Hoisted: a Bun mock factory must be synchronous, and an async one hangs the file.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
-vi.mock('next-intl/server', () => ({
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('next-intl/server', () => ({
   getTranslations: async (namespace?: string) => testTranslator(namespace),
 }));
 
@@ -33,7 +33,7 @@ vi.mock('next-intl/server', () => ({
 // importOriginal, so the module is imported before the mock replaces it.
 const actualCaddy = await import('../../../src/lib/caddy');
 
-vi.mock('../../../src/lib/caddy', () => ({
+mock.module('../../../src/lib/caddy', () => ({
   ...actualCaddy,
   applyCaddyConfig: vi.fn().mockResolvedValue(undefined),
 }));

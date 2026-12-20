@@ -3,7 +3,7 @@
  * (all or nothing, one audit row per host, no apply), the GraphQL fields, and live upstream
  * health read through the Caddy admin seam per agent.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { accessOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -11,11 +11,15 @@ import { createTestDb, type TestDb } from '../../helpers/db';
 
 let db: TestDb;
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
 const actualCaddy = await import('../../../src/lib/caddy');
 const { buildCaddyDocument } = actualCaddy;
 const applyCaddyConfig = vi.fn(async () => {});
-vi.mock('../../../src/lib/caddy', () => ({ ...actualCaddy, buildCaddyDocument, applyCaddyConfig }));
+mock.module('../../../src/lib/caddy', () => ({
+  ...actualCaddy,
+  buildCaddyDocument,
+  applyCaddyConfig,
+}));
 
 import { graphql } from 'graphql';
 import * as schema from '../../../src/lib/db/schema';

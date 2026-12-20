@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 
-vi.mock('@/src/lib/users/permissions', () => ({
+mock.module('@/src/lib/users/permissions', () => ({
   requireCan: vi.fn().mockResolvedValue(undefined),
 }));
 

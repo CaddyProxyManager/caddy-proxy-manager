@@ -2,7 +2,7 @@
  * Regression (H5): dashboard sign-in relied on better-auth's limiter alone, keyed on whatever single
  * X-Forwarded-For value the client sent, with no per-account counter.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { readFileSync } from 'node:fs';
 import { vi } from '@/tests/helpers/vi';
@@ -11,7 +11,7 @@ import { dbModuleMock } from '@/tests/helpers/db-module';
 
 // Settings resolve through the database: its own, not the app's connection every file shares.
 const testDb = await createTestDb();
-vi.mock('@/src/lib/db', () => dbModuleMock(() => testDb));
+mock.module('@/src/lib/db', () => dbModuleMock(() => testDb));
 import { testTranslator } from '@/tests/helpers/next-intl';
 
 const ctx = vi.hoisted(() => ({
@@ -20,7 +20,7 @@ const ctx = vi.hoisted(() => ({
   captcha: false,
 }));
 
-vi.mock('@/src/lib/auth/server', () => ({
+mock.module('@/src/lib/auth/server', () => ({
   getAuth: async () => ({
     handler: async (request: Request) => {
       ctx.seen.push(request);
@@ -29,11 +29,11 @@ vi.mock('@/src/lib/auth/server', () => ({
   }),
 }));
 
-vi.mock('@/src/lib/captcha/settings', () => ({
+mock.module('@/src/lib/captcha/settings', () => ({
   getActiveCaptcha: async () => (ctx.captcha ? { provider: 'turnstile', siteKey: 'site' } : null),
 }));
 
-vi.mock('next-intl/server', () => ({
+mock.module('next-intl/server', () => ({
   getTranslations: async (namespace?: string) => testTranslator(namespace),
 }));
 

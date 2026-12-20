@@ -1,5 +1,5 @@
 /** The sign-in overview's facts, from the same tables sign-in reads. */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -10,7 +10,7 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const directory = {
   id: 'corp',
@@ -26,11 +26,11 @@ const directory = {
 };
 
 // A directory's settings and its network check are not what is under test.
-vi.mock('../../../src/lib/models/ldap-directories', () => ({
+mock.module('../../../src/lib/models/ldap-directories', () => ({
   listLdapDirectories: async () => [directory],
   listEnabledLdapDirectories: async () => [directory],
 }));
-vi.mock('../../../src/lib/ldap/health', () => ({
+mock.module('../../../src/lib/ldap/health', () => ({
   checkLdapDirectories: async () => new Map([['corp', { at: Date.now(), failure: 'bind' }]]),
 }));
 

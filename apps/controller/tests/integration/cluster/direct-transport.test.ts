@@ -2,7 +2,7 @@
  * With no agent connected, a lone controller configures Caddy directly; with other controllers
  * live it refuses, or each would load its own config onto the same Caddy.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -10,7 +10,7 @@ import type { TestDb } from '../../helpers/db';
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 const { createTestDb } = await import('../../helpers/db');
 ctx.db = await createTestDb();
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const { agentCaddyAdminTransportWith } = await import('../../../src/lib/caddy/admin');
 const { AgentRequiredError } = await import('../../../src/lib/agent/client');

@@ -2,7 +2,7 @@
  * Regression: removing a profile picture must actually remove it. updateUserProfile wrote
  * `data.avatarUrl ?? current.avatarUrl`, which cannot tell "not supplied" from "cleared".
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -14,7 +14,7 @@ const { createTestDb } = await import('../../helpers/db');
 // Outside the factory: an async Bun mock factory never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import { users } from '../../../src/lib/db/schema';
 import { createUser, updateUserProfile } from '../../../src/lib/models/user';

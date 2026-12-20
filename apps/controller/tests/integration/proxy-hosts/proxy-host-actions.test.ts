@@ -4,7 +4,7 @@
  * per change and the config applied to Caddy. Creating stays with admins; an operator manages only
  * what a grant names.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { nextIntlServerMock, testTranslator } from '@/tests/helpers/next-intl';
@@ -15,9 +15,9 @@ let db: TestDb;
 /** Whose session setup.bun.ts's auth() mock returns; the role is read from their row. */
 let sessionUserId: number | null = null;
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
-vi.mock('next-intl/server', () => nextIntlServerMock());
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('next-intl/server', () => nextIntlServerMock());
+mock.module('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 import { desc, eq } from 'drizzle-orm';
 import * as schema from '../../../src/lib/db/schema';

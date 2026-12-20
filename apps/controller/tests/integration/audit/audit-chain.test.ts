@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { asc, eq } from 'drizzle-orm';
 import { vi } from '@/tests/helpers/vi';
@@ -8,7 +8,7 @@ import type { TestDb } from '../../helpers/db';
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 const { createTestDb, createTestDbBefore } = await import('../../helpers/db');
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import * as schema from '../../../src/lib/db/schema';
 import { type AuditEventParams, auditEventRow, insertAuditRows } from '../../../src/lib/audit';

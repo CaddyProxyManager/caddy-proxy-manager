@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { createTestDb } from '@/tests/helpers/db';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 
 // Settings resolve through the database: its own, not the app's connection every file shares.
 const testDb = await createTestDb();
-vi.mock('@/src/lib/db', () => dbModuleMock(() => testDb));
+mock.module('@/src/lib/db', () => dbModuleMock(() => testDb));
 import * as mod from '@/src/lib/auth/rate-limit';
 
 const { registerFailedAttempt, isRateLimited, resetAttempts } = mod;

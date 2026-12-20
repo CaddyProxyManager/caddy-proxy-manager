@@ -2,7 +2,7 @@
  * The forward-auth portal signs in without Better Auth, so it must ask for the second factor
  * itself, or every forward-auth host would take a password alone from a 2FA account.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { NextRequest } from 'next/server';
@@ -17,11 +17,11 @@ const { testTranslator } = await import('../../helpers/next-intl');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
-vi.mock('next-intl/server', () => ({
+mock.module('next-intl/server', () => ({
   getTranslations: async (namespace?: string) => testTranslator(namespace),
 }));
 

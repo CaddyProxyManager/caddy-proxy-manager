@@ -3,7 +3,7 @@
  * users off, which the policy folds in) Better Auth refuses the route, so the page sends the
  * visitor back to /login instead.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 
 const ctx = vi.hoisted(() => ({
@@ -11,11 +11,11 @@ const ctx = vi.hoisted(() => ({
   selfRegistrationOpen: vi.fn(),
 }));
 
-vi.mock('../../../src/lib/auth', () => ({ auth: ctx.auth }));
-vi.mock('../../../src/lib/auth/policy', () => ({
+mock.module('../../../src/lib/auth', () => ({ auth: ctx.auth }));
+mock.module('../../../src/lib/auth/policy', () => ({
   selfRegistrationOpen: ctx.selfRegistrationOpen,
 }));
-vi.mock('../../../src/lib/branding/app-name', () => ({
+mock.module('../../../src/lib/branding/app-name', () => ({
   getAppName: vi.fn().mockResolvedValue('Example Proxy'),
 }));
 

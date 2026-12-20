@@ -4,7 +4,7 @@
  * goes through a fixed run of events; the emails and pushes are pinned exactly as the row-based
  * engine sent them, before the tables existed.
  */
-import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -15,7 +15,7 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import { pushSubscriptions, settings, users } from '../../../src/lib/db/schema';
 import { type OutgoingEmail, setEmailDeliveryForTests } from '../../../src/lib/email/transport';

@@ -3,7 +3,7 @@
  * columns keeps every provider mapping the same claims to the same role; a backup or legacy
  * database from before it converts the same way; and a made role ranks after operator.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -15,7 +15,7 @@ const { createTestDb, createTestDbBefore } = await import('../../helpers/db');
 const fresh = await createTestDb();
 ctx.db = fresh;
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import { asc } from 'drizzle-orm';
 import { mapGroupsToRole, toGroupMappingConfig } from '../../../src/lib/auth/oidc/groups';

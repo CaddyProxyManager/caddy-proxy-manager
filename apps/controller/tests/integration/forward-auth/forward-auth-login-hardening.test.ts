@@ -5,7 +5,7 @@
  * - L10: every portal GET inserted an intent row and ran a DELETE sweep, uncapped.
  * - L11: identity headers were raw names, so "admins,ops" split in two and non-Latin-1 threw.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { NextRequest } from 'next/server';
@@ -13,18 +13,18 @@ import type { TestDb } from '../../helpers/db';
 
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 
-// bun evaluates a vi.mock factory synchronously while linking, so the helpers it needs are
+// bun evaluates a mock.module factory synchronously while linking, so the helpers it needs are
 // imported above it rather than awaited inside it.
 const { createTestDb } = await import('../../helpers/db');
 const { testTranslator } = await import('../../helpers/next-intl');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
-vi.mock('next-intl/server', () => ({
+mock.module('next-intl/server', () => ({
   getTranslations: async (namespace?: string) => testTranslator(namespace),
 }));
 

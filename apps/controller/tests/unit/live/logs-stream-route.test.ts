@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'bun:test';
+import { describe, it, expect, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 
 const read = vi.hoisted(() => ({
@@ -6,11 +6,11 @@ const read = vi.hoisted(() => ({
   requests: [] as Array<{ source: string; cursor: string | null; limit: number }>,
 }));
 
-vi.mock('@/src/lib/users/permissions', () => ({
+mock.module('@/src/lib/users/permissions', () => ({
   requireCan: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }));
-vi.mock('@/src/lib/agent/client', () => ({
+mock.module('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }));
+mock.module('@/src/lib/agent/client', () => ({
   readAgentLog: vi.fn(async (_agent: string, request: (typeof read.requests)[number]) => {
     read.requests.push(request);
     return read.pages.length > 0 ? read.pages.shift()! : { lines: [], cursor: request.cursor };

@@ -1,5 +1,5 @@
 /** POST /api/setup/restart needs no sign-in, so it must stay one restart, not a kill switch. */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { nextIntlServerMock } from '../../helpers/next-intl';
@@ -12,11 +12,13 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted: an async Bun mock factory never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 // The real one exits the process, which would take the test runner with it.
-vi.mock('../../../src/lib/runtime/process-restart', () => ({ scheduleProcessRestart: vi.fn() }));
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('../../../src/lib/runtime/process-restart', () => ({
+  scheduleProcessRestart: vi.fn(),
+}));
+mock.module('next-intl/server', () => nextIntlServerMock());
 
 import type { NextRequest } from 'next/server';
 import { eq } from 'drizzle-orm';

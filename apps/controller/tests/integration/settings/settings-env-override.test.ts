@@ -3,7 +3,7 @@
  * locks everyone out of Settings. Opt-in per variable, because Compose passes BASE_URL and
  * AUTH_DISABLE_LOCAL_USERS on every deployment, so "env always wins" would freeze them.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -15,7 +15,7 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted out of the factory: createTestDb is async, and a Bun mock factory must be synchronous.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const registry = await import('../../../src/lib/settings/registry');
 const { clearStoredSetting, invalidateSettingsCache, resolveSetting, saveSettings } = await import(

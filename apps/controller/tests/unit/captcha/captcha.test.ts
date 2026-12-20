@@ -2,15 +2,14 @@
  * The sign-in CAPTCHA: the pass the username step issues, the provider check behind it, and the
  * CSP the sign-in page is given to load the widget.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
-import { vi } from '@/tests/helpers/vi';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { createTestDb } from '@/tests/helpers/db';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { spentNonces } from '@/src/lib/db/schema';
 
 // Spent values are shared by every replica, so they live in the database.
 const testDb = await createTestDb();
-vi.mock('@/src/lib/db', () => dbModuleMock(() => testDb));
+mock.module('@/src/lib/db', () => dbModuleMock(() => testDb));
 import {
   CAPTCHA_PASS_COOKIE,
   CAPTCHA_PASS_TTL_MS,

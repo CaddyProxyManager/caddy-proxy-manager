@@ -45,8 +45,19 @@ describe('analytics map palette', () => {
     const light = paletteFor('light');
     const dark = paletteFor('dark');
 
-    // More traffic reads darker on a light ocean and lighter on a dark one.
-    expect([...dark.ramp]).toEqual([...light.ramp].reverse());
+    // More traffic reads darker on a light ocean and lighter on a dark one. Compared by lightness:
+    // Astryx tunes the dark data blues on their own, so the stops are not one list reversed.
+    const lightness = (color: string) => {
+      const c = Color.parse(color);
+      if (!c) throw new Error(`unparseable: ${color}`);
+      return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    };
+    const [l0, l1, l2] = light.ramp.map(lightness);
+    const [d0, d1, d2] = dark.ramp.map(lightness);
+    expect(l0).toBeGreaterThan(l1);
+    expect(l1).toBeGreaterThan(l2);
+    expect(d0).toBeLessThan(d1);
+    expect(d1).toBeLessThan(d2);
     expect(new Set(light.ramp).size).toBe(3);
   });
 

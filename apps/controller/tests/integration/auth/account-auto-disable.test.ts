@@ -2,7 +2,7 @@
  * Auto-disable after repeated failed sign-ins: which user a typed name reaches, the threshold, the
  * last administrator kept, and re-enabling starting the count over.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -12,7 +12,7 @@ const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 const schemaModule = await import('@/src/lib/db/schema');
 ctx.db = await createTestDb();
 
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('@/src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const { logAuditEvent } = await import('@/src/lib/audit');
 const { disabledByFailedSignIns, findUserByAccountKey, recordAccountFailure } = await import(

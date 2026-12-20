@@ -3,15 +3,14 @@
  * the OASIS SAML 2.0 metadata schema (tests/fixtures/saml-schemas, fetched from OASIS and the
  * W3C unchanged but for LF line endings; their absolute imports are pointed at the copies here).
  */
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, mock } from 'bun:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { validateXML } from 'xmllint-wasm';
 import { nextIntlServerMock } from '@/tests/helpers/next-intl';
-import { vi } from '@/tests/helpers/vi';
 import { CookieJar, bootSaml, registerSamlCleanup } from '@/tests/helpers/saml-harness';
 
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('next-intl/server', () => nextIntlServerMock());
 registerSamlCleanup();
 
 const SCHEMAS = join(import.meta.dir, '..', '..', 'fixtures', 'saml-schemas');

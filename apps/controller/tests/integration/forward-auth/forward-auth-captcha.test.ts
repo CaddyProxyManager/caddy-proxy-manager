@@ -2,7 +2,7 @@
  * The sign-in CAPTCHA on the forward-auth portal: enforced by the login route unless the host the
  * sign-in is for has switched it off, and that switch surviving the host model's round trips.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { NextRequest } from 'next/server';
@@ -15,11 +15,11 @@ const { testTranslator } = await import('../../helpers/next-intl');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
-vi.mock('next-intl/server', () => ({
+mock.module('next-intl/server', () => ({
   getTranslations: async (namespace?: string) => testTranslator(namespace),
 }));
 

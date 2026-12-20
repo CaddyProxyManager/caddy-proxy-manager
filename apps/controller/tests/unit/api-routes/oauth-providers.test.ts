@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { accessOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 
-vi.mock('@/src/lib/models/oauth-providers', () => ({
+mock.module('@/src/lib/models/oauth-providers', () => ({
   listOAuthProviders: vi.fn(),
   createOAuthProvider: vi.fn(),
   getOAuthProvider: vi.fn(),
@@ -10,7 +10,7 @@ vi.mock('@/src/lib/models/oauth-providers', () => ({
   deleteOAuthProvider: vi.fn(),
 }));
 
-vi.mock('@/src/lib/api/auth', () => ({
+mock.module('@/src/lib/api/auth', () => ({
   requireApiUser: vi.fn().mockResolvedValue({
     userId: 1,
     role: 'admin',
@@ -26,11 +26,11 @@ vi.mock('@/src/lib/api/auth', () => ({
   }),
 }));
 
-vi.mock('@/src/lib/models/audit', () => ({
+mock.module('@/src/lib/models/audit', () => ({
   createAuditEvent: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock('@/src/lib/auth/server', () => ({
+mock.module('@/src/lib/auth/server', () => ({
   invalidateProviderCache: vi.fn(),
 }));
 

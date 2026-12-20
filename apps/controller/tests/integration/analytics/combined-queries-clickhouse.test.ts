@@ -3,7 +3,7 @@
  * run. Opt-in: TEST_CLICKHOUSE_URL (with TEST_CLICKHOUSE_USER, _PASSWORD and _DB, else `default`)
  * names a throwaway server, whose analytics tables this empties.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { compareCombinedQueries, comparisonFilters } from '@/tests/helpers/analytics-comparisons';
@@ -14,7 +14,7 @@ const URL = process.env.TEST_CLICKHOUSE_URL;
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 const { createTestDb } = await import('../../helpers/db');
 ctx.db = await createTestDb();
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const client = await import('../../../src/lib/clickhouse/client');
 const { queryExploreTop } = await import('../../../src/lib/clickhouse/explore');

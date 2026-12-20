@@ -1,5 +1,5 @@
 /** Maintenance mode: first in the chain for every route shape, the bypass, the page and the toggle. */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { auditEvents } from '@/tests/helpers/audit-events';
@@ -12,9 +12,9 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => audit);
+mock.module('../../../src/lib/audit', () => audit);
 
 import {
   createProxyHost,

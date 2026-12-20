@@ -3,16 +3,15 @@
  * columns too), secrets stay sealed in the file and re-encrypt on arrival, users match by email and
  * a domain another host already serves is reported, never overwritten.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { capabilitiesOf } from '@/tests/helpers/access';
 import { eq } from 'drizzle-orm';
 import { graphql } from 'graphql';
-import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '../../helpers/db';
 
 let db: TestDb;
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
 
 import * as schema from '../../../src/lib/db/schema';
 import { schema as gqlSchema } from '../../../src/lib/graphql/schema';

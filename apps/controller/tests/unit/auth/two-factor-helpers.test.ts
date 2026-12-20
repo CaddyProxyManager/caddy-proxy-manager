@@ -1,11 +1,10 @@
-import { describe, expect, it } from 'bun:test';
-import { vi } from '@/tests/helpers/vi';
+import { describe, expect, it, mock } from 'bun:test';
 import { createTestDb } from '@/tests/helpers/db';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 
 // A challenge counts its attempts where every replica sees them.
 const testDb = await createTestDb();
-vi.mock('@/src/lib/db', () => dbModuleMock(() => testDb));
+mock.module('@/src/lib/db', () => dbModuleMock(() => testDb));
 import {
   CONSOLE_COMMAND_MAX_AGE_MS,
   isLoopbackAddress,

@@ -1,11 +1,11 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
 
 const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 
-// bun evaluates a vi.mock factory synchronously while linking, so the helpers it needs
+// bun evaluates a mock.module factory synchronously while linking, so the helpers it needs
 // are imported above it rather than awaited inside it.
 const { createTestDb } = await import('../../helpers/db');
 
@@ -13,18 +13,18 @@ const { createTestDb } = await import('../../helpers/db');
 // synchronous - an async one never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 // The real config builder is kept; only the live apply is stubbed. bun has no importOriginal, so
 // the module is imported above the mock - the import runs before the mock replaces it.
 const actualCaddy = await import('../../../src/lib/caddy');
 
-vi.mock('../../../src/lib/caddy', () => ({
+mock.module('../../../src/lib/caddy', () => ({
   ...actualCaddy,
   applyCaddyConfig: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
 import { createProxyHost } from '../../../src/lib/models/proxy-hosts';
 import { buildCaddyDocument } from '../../../src/lib/caddy';

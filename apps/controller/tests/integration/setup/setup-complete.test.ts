@@ -2,7 +2,7 @@
  * POST /api/setup/complete. A route handler, not an action, so the page survives its own success;
  * it answers with where to go, the one-restart token, and the dashboard's domain.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { nextIntlServerMock } from '../../helpers/next-intl';
@@ -18,15 +18,15 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted out of the factory: a Bun mock factory must be synchronous, or the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('next-intl/server', () => nextIntlServerMock());
-vi.mock('@/src/lib/auth', () => ({
+mock.module('next-intl/server', () => nextIntlServerMock());
+mock.module('@/src/lib/auth', () => ({
   auth: async () => ctx.session,
   checkSameOrigin: () => null,
 }));
 // Starts and stops containers; that is managed-services' concern, not this file's.
-vi.mock('@/src/lib/settings/optional-features', () => ({
+mock.module('@/src/lib/settings/optional-features', () => ({
   propagateOptionalFeatureSettings: async () => {},
 }));
 

@@ -2,7 +2,7 @@
  * Which agents are asked to run the controller's ClickHouse, and sent its password. Every agent
  * relays events to the controller, so only the one in the controller's own stack needs it.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '@/tests/helpers/db';
@@ -15,15 +15,15 @@ const schemaModule = await import('@/src/lib/db/schema');
 // synchronous - an async one never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('@/src/lib/db', () => dbModuleMock(() => ctx.db));
 
 // Spread over the real module: the settings import chain reaches its query helpers too.
 const realClient = await import('@/src/lib/clickhouse/client');
-vi.mock('@/src/lib/clickhouse/client', () => ({
+mock.module('@/src/lib/clickhouse/client', () => ({
   ...realClient,
   isAnalyticsEnabled: async () => true,
 }));
-vi.mock('@/src/lib/agent/desired-state', () => ({ pushDesiredState: async () => {} }));
+mock.module('@/src/lib/agent/desired-state', () => ({ pushDesiredState: async () => {} }));
 
 const registry = await import('@/src/lib/settings/registry');
 const { saveSettings } = await import('@/src/lib/settings/resolve');

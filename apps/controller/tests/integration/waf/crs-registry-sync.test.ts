@@ -2,7 +2,7 @@
  * Integration: the CRS plugin registry settings, the scheduled check (src/lib/waf/crs-plugins/sync.ts)
  * and what the model does with several registries - against a real database and a fake GitHub.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '../../helpers/db';
@@ -20,10 +20,10 @@ import {
 let db: TestDb;
 const settingsStore = new Map<string, unknown>();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
-vi.mock('../../../src/lib/caddy', () => ({ applyCaddyConfig: vi.fn(async () => {}) }));
-vi.mock('../../../src/lib/settings', () => ({
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/caddy', () => ({ applyCaddyConfig: vi.fn(async () => {}) }));
+mock.module('../../../src/lib/settings', () => ({
   getWafSettings: async () => null,
   getDashboardSettings: async () => ({ options: { meta: null } }),
   getSetting: async (key: string) => structuredClone(settingsStore.get(key) ?? null),

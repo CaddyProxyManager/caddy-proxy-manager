@@ -2,7 +2,7 @@
  * An uploaded MaxMind database, the offline path: one the reader opens as the edition it claims is
  * installed and served to agents; anything else is refused before it replaces the file on disk.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { createHmac, randomBytes } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -29,10 +29,10 @@ const ctx = vi.hoisted(() => ({
 // A Bun mock factory must be synchronous; an async one never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('@/src/lib/db', () => dbModuleMock(() => ctx.db));
 // The route words its refusals through next-intl, which needs a request scope.
-vi.mock('next-intl/server', () => nextIntlServerMock());
-vi.mock('@/src/lib/agent/fleet-config', () => ({
+mock.module('next-intl/server', () => nextIntlServerMock());
+mock.module('@/src/lib/agent/fleet-config', () => ({
   currentFleetConfig: async () => ({ clickhouse: null, analytics: false, geoip: null }),
   pushFleetConfig: async () => {
     ctx.pushes += 1;
@@ -40,7 +40,7 @@ vi.mock('@/src/lib/agent/fleet-config', () => ({
 }));
 
 const permissions = await import('@/src/lib/users/permissions');
-vi.mock('@/src/lib/users/permissions', () => ({
+mock.module('@/src/lib/users/permissions', () => ({
   ...permissions,
   requireCan: async () => {
     if (!ctx.session) throw new permissions.ForbiddenError();

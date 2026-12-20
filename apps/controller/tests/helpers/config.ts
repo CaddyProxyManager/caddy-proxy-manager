@@ -1,4 +1,4 @@
-import { vi } from './vi';
+import { mock } from 'bun:test';
 
 /**
  * config.ts reads the environment once, at import. Reads it again and repoints the plain specifier,
@@ -9,6 +9,6 @@ export async function reloadConfig(): Promise<
 > {
   const actual = await import('@/src/lib/config');
   const reread = actual.readConfig();
-  vi.mock('@/src/lib/config', () => ({ ...actual, ...reread }));
+  mock.module('@/src/lib/config', () => ({ ...actual, ...reread }));
   return reread;
 }

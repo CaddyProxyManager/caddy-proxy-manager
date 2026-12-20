@@ -2,7 +2,7 @@
  * OAuth redirect URIs follow the Public URL saved in setup or Settings, not BASE_URL alone:
  * Settings tells operators to register a callback built from it.
  */
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -15,13 +15,13 @@ const { createTestDb } = await import('../../helpers/db');
 // Hoisted out of the factory below: a Bun mock factory must be synchronous.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 // `betterAuth` hands back its options, so getAuth().options is the config createAuth() built.
-vi.mock('better-auth', () => ({
+mock.module('better-auth', () => ({
   betterAuth: (options: any) => ({ options }),
 }));
-vi.mock('better-auth/plugins', () => ({
+mock.module('better-auth/plugins', () => ({
   genericOAuth: () => ({}),
   username: () => ({}),
 }));

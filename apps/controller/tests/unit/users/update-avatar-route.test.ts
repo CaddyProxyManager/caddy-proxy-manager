@@ -2,16 +2,16 @@
  * POST /api/user/update-avatar stores the image inline on the user row, sent with every page
  * that shows it, so the cap is sized for an icon.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { nextIntlServerMock } from '../../helpers/next-intl';
 
-vi.mock('next-intl/server', () => nextIntlServerMock());
-vi.mock('@/src/lib/models/user', () => ({
+mock.module('next-intl/server', () => nextIntlServerMock());
+mock.module('@/src/lib/models/user', () => ({
   getUserById: vi.fn(),
   updateUserProfile: vi.fn(),
 }));
-vi.mock('@/src/lib/models/audit', () => ({ createAuditEvent: vi.fn() }));
+mock.module('@/src/lib/models/audit', () => ({ createAuditEvent: vi.fn() }));
 
 import type { NextRequest } from 'next/server';
 import { POST } from '@/src/app/api/user/update-avatar/route';

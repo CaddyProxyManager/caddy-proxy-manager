@@ -2,7 +2,7 @@
  * Wiring check for group mapping: the hooks attach only when a provider asks for it, and the
  * profile hook parks a result the sign-in picks up. Mapping rules live in oidc-groups.test.ts.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -14,12 +14,12 @@ const { createTestDb } = await import('../../helpers/db');
 // Outside the factory: an async Bun mock factory never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('better-auth', () => ({
+mock.module('better-auth', () => ({
   betterAuth: (options: any) => ({ options }),
 }));
-vi.mock('better-auth/plugins', () => ({
+mock.module('better-auth/plugins', () => ({
   genericOAuth: () => ({}),
   username: () => ({}),
 }));

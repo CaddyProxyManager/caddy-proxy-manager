@@ -312,7 +312,7 @@ describe('filterCustomDirectives - duplicate rule ids', () => {
 
 describe('filterCustomDirectives - embedded CRS data files', () => {
   const crsRule =
-    'SecRule REQUEST_HEADERS:User-Agent "@pmFromFile @owasp_crs/scanners-user-agents.data" "id:9301,deny"';
+    'SecRule REQUEST_FILENAME "@pmFromFile @owasp_crs/restricted-files.data" "id:9301,deny"';
 
   it('keeps the data-file operators reading a file of the embedded CRS', () => {
     const lines = [
@@ -334,7 +334,7 @@ describe('filterCustomDirectives - embedded CRS data files', () => {
       {
         line: crsRule,
         reason: 'wafDirectiveDroppedCrsDataFileNeedsCrs',
-        params: { file: '@owasp_crs/scanners-user-agents.data' },
+        params: { file: '@owasp_crs/restricted-files.data' },
       },
     ]);
   });
@@ -383,6 +383,8 @@ describe('filterCustomDirectives - embedded CRS data files', () => {
       'Unix-Shell.data',
       'unix-shell.conf',
       'REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf.example',
+      // Inlined as a regex by CRS 4.31.
+      'scanners-user-agents.data',
     ]) {
       const line = `SecRule ARGS "@pmFromFile @owasp_crs/${file}" "id:9322,deny"`;
       expect(filterCustomDirectives(line, { crsLoaded: true }).dropped).toEqual([
@@ -393,11 +395,7 @@ describe('filterCustomDirectives - embedded CRS data files', () => {
         },
       ]);
     }
-    for (const file of [
-      'unix-shell.data',
-      'windows-powershell-commands.data',
-      'php-function-names-933150.data',
-    ]) {
+    for (const file of ['unix-shell.data', 'sql-errors.data', 'php-function-names-933150.data']) {
       const line = `SecRule ARGS "@pmFromFile @owasp_crs/${file}" "id:9323,deny"`;
       expect(filterCustomDirectives(line, { crsLoaded: true })).toEqual({
         kept: [line],

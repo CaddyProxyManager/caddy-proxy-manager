@@ -3,7 +3,7 @@
  * remove-password from the other side, it asks for that password again: a borrowed session must
  * not be enough to strip the owner's single sign-on.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { nextIntlServerMock, testTranslator } from '../../helpers/next-intl';
@@ -17,10 +17,10 @@ const { createTestDb } = await import('../../helpers/db');
 // synchronous - an async one never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('@/src/lib/models/audit', () => ({ createAuditEvent: vi.fn() }));
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('@/src/lib/models/audit', () => ({ createAuditEvent: vi.fn() }));
+mock.module('next-intl/server', () => nextIntlServerMock());
 
 import type { NextRequest } from 'next/server';
 import { eq } from 'drizzle-orm';

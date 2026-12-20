@@ -3,7 +3,7 @@
  * chosen provider is stored, the default choice clears it, and a form without the field (the
  * import dialog) leaves it alone.
  */
-import { beforeAll, describe, expect, it } from 'bun:test';
+import { beforeAll, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { nextIntlServerMock } from '@/tests/helpers/next-intl';
@@ -15,10 +15,10 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
-vi.mock('next-intl/server', () => nextIntlServerMock());
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-vi.mock('../../../src/lib/caddy', () => ({ applyCaddyConfig: vi.fn(async () => {}) }));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('next-intl/server', () => nextIntlServerMock());
+mock.module('next/cache', () => ({ revalidatePath: vi.fn() }));
+mock.module('../../../src/lib/caddy', () => ({ applyCaddyConfig: vi.fn(async () => {}) }));
 
 import { eq } from 'drizzle-orm';
 import {

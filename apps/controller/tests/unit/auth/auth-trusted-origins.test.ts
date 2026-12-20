@@ -1,5 +1,5 @@
 /** A fresh deployment reached at its IP got "Invalid origin": BASE_URL defaults to localhost. */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 
 const ctx = vi.hoisted(() => ({
@@ -9,7 +9,7 @@ const ctx = vi.hoisted(() => ({
   dashboard: null as { enabled: boolean; domain: string; tls: boolean } | null,
 }));
 
-vi.mock('@/src/lib/setup', () => ({
+mock.module('@/src/lib/setup', () => ({
   isSetupCompleted: async () => {
     ctx.setupChecks++;
     if (ctx.setupCompleted instanceof Error) throw ctx.setupCompleted;
@@ -17,11 +17,11 @@ vi.mock('@/src/lib/setup', () => ({
   },
 }));
 
-vi.mock('@/src/lib/settings/resolve', () => ({
+mock.module('@/src/lib/settings/resolve', () => ({
   getSetting: async () => ctx.publicUrl,
 }));
 
-vi.mock('@/src/lib/settings', () => ({
+mock.module('@/src/lib/settings', () => ({
   getDashboardSettings: async () => ctx.dashboard,
 }));
 

@@ -2,7 +2,7 @@
  * At least one active admin must survive any mix of concurrent role, status, delete and OIDC
  * changes: two admins removing each other at once must not both succeed.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -12,8 +12,8 @@ const ctx = vi.hoisted(() => ({ db: null as unknown as TestDb }));
 const schemaModule = await import('@/src/lib/db/schema');
 ctx.db = await createTestDb();
 
-vi.mock('@/src/lib/db', () => dbModuleMock(() => ctx.db));
-vi.mock('@/src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('@/src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('@/src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
 const { deleteUser, updateUserRole, updateUserStatus } = await import('@/src/lib/models/user');
 const { applyOidcSync } = await import('@/src/lib/services/oidc-group-sync');

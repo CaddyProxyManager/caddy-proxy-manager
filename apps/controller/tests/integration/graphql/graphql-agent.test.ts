@@ -2,7 +2,7 @@
  * Drives the schema directly: the SSE framing is the server's to get right. The gate between agent
  * and operator fields would break silently, so both directions are asserted, not assumed.
  */
-import { describe, it, expect, afterEach } from 'bun:test';
+import { describe, it, expect, afterEach, mock } from 'bun:test';
 import { capabilitiesOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -14,9 +14,9 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
 // The signature check is tested in agent/verify; here only its answer varies.
 const verified = {
@@ -24,12 +24,12 @@ const verified = {
   agent: { id: 1, agentId: 'a1', name: 'edge', secret: 's3cret' },
 };
 let verifyResult: unknown = verified;
-vi.mock('../../../src/lib/agent/verify', () => ({
+mock.module('../../../src/lib/agent/verify', () => ({
   verifyAgentRequest: async () => verifyResult,
 }));
 
 // Desired state is built from the database; what it contains is agent-fleet's business.
-vi.mock('../../../src/lib/agent/desired-state', () => ({
+mock.module('../../../src/lib/agent/desired-state', () => ({
   buildDesiredState: async () => ({
     l4Ports: [],
     caddyModules: [],
@@ -44,7 +44,7 @@ const ingest = vi.hoisted(() => ({
   calls: [] as { agentId: string; kind: unknown; rows: unknown[] }[],
   failure: null as Error | null,
 }));
-vi.mock('../../../src/lib/agent/analytics-ingest', () => {
+mock.module('../../../src/lib/agent/analytics-ingest', () => {
   class AnalyticsIngestError extends Error {
     constructor(
       readonly code: string,

@@ -4,7 +4,7 @@ import { currentDb, type TestDb, testDialect } from './db';
 type DbModule = typeof import('../../src/lib/db');
 
 /**
- * The whole `src/lib/db` module on a test's database: `vi.mock('.../src/lib/db', () =>
+ * The whole `src/lib/db` module on a test's database: `mock.module('.../src/lib/db', () =>
  * dbModuleMock(() => ctx.db))`. The preload has already loaded the real module, so Bun patches
  * its exports in place and a name a factory leaves out keeps the real one - whose
  * `runInTransaction` writes to the app's own connection, not the test's. Typed as the module, so

@@ -2,7 +2,7 @@
  * Regression (#247): linking always failed with `account_not_linked` - no `accountLinking` config,
  * and `autoLink` never reached auth. Auto-link providers are trusted; others cannot claim accounts.
  */
-import { describe, it, expect, beforeAll } from 'bun:test';
+import { describe, it, expect, beforeAll, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -63,13 +63,13 @@ await ctx.db.insert(schemaModule.oauthProviders).values([
   },
 ]);
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 // `betterAuth(options)` returns the raw options, so getAuth().options is createAuth()'s config.
-vi.mock('better-auth', () => ({
+mock.module('better-auth', () => ({
   betterAuth: (options: any) => ({ options }),
 }));
-vi.mock('better-auth/plugins', () => ({
+mock.module('better-auth/plugins', () => ({
   genericOAuth: () => ({}),
   username: () => ({}),
 }));
@@ -77,7 +77,7 @@ vi.mock('better-auth/plugins', () => ({
 // Only whether the flow is an explicit link is mocked; the rest of the module stays real.
 const { getOAuthStateMock } = vi.hoisted(() => ({ getOAuthStateMock: vi.fn() }));
 const actualApi = await import('better-auth/api');
-vi.mock('better-auth/api', () => ({ ...actualApi, getOAuthState: getOAuthStateMock }));
+mock.module('better-auth/api', () => ({ ...actualApi, getOAuthState: getOAuthStateMock }));
 
 import { getAuth, mapOAuthProvider } from '../../../src/lib/auth/server';
 import type { OAuthProvider } from '../../../src/lib/models/oauth-providers';

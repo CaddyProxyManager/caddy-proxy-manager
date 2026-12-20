@@ -2,16 +2,16 @@
  * The aggregates list-page headers show for the whole set while the table shows one page. Run
  * against a real database: sum-of-case counts, count(distinct), hour-prefix grouping on text.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '../helpers/db';
 
 let db: TestDb;
 
-vi.mock('../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('../../src/lib/db', () => dbModuleMock(() => db));
 
-vi.mock('../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
+mock.module('../../src/lib/audit', () => ({ logAuditEvent: vi.fn() }));
 
 import { countProxyHostsByState } from '../../src/lib/models/proxy-hosts';
 import { countL4ProxyHostsByProtocol } from '../../src/lib/models/l4-proxy-hosts';

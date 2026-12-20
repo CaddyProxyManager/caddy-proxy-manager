@@ -2,15 +2,15 @@
  * The Register button: one outbound call, then the account, the acme-dns provider and a
  * delegation land in the dns_provider blob together, and the one CNAME to create comes back.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { outboundViaGlobalFetch } from '@/tests/helpers/outbound';
 import { nextIntlServerMock } from '@/tests/helpers/next-intl';
 import type { DnsProviderSettings } from '@/src/lib/settings';
 
-vi.mock('next-intl/server', () => nextIntlServerMock());
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-vi.mock('@/src/lib/auth', () => ({
+mock.module('next-intl/server', () => nextIntlServerMock());
+mock.module('next/cache', () => ({ revalidatePath: vi.fn() }));
+mock.module('@/src/lib/auth', () => ({
   requireUser: vi.fn(async () => ({ user: { id: '1', role: 'admin' } })),
 }));
 
@@ -19,26 +19,26 @@ const { getDnsMock, saveDnsMock } = vi.hoisted(() => ({
   saveDnsMock: vi.fn<(settings: DnsProviderSettings) => Promise<void>>(async () => {}),
 }));
 
-vi.mock('@/src/lib/settings', () => ({
+mock.module('@/src/lib/settings', () => ({
   clearSetting: vi.fn(),
   getSetting: vi.fn(),
   getDnsProviderSettings: getDnsMock,
   saveDnsProviderSettings: saveDnsMock,
 }));
-vi.mock('@/src/lib/settings/staging', () => ({
+mock.module('@/src/lib/settings/staging', () => ({
   discardAllStaged: vi.fn(),
   discardStagedKey: vi.fn(),
   stageWrites: vi.fn(async () => {}),
   stagedOverlay: vi.fn(async () => new Map()),
 }));
-vi.mock('@/src/lib/settings/staging-context', () => ({
+mock.module('@/src/lib/settings/staging-context', () => ({
   withCapturedWrites: async (_overlay: unknown, action: () => Promise<unknown>) => ({
     result: await action(),
     writes: new Map(),
   }),
 }));
-vi.mock('@/src/lib/caddy', () => ({ applyCaddyConfig: vi.fn(async () => ({ ok: true })) }));
-vi.mock('@/src/lib/http/outbound', outboundViaGlobalFetch);
+mock.module('@/src/lib/caddy', () => ({ applyCaddyConfig: vi.fn(async () => ({ ok: true })) }));
+mock.module('@/src/lib/http/outbound', outboundViaGlobalFetch);
 
 import { registerAcmeDnsAccountAction } from '@/src/app/(dashboard)/settings/actions';
 

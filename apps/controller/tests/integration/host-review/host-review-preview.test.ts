@@ -3,7 +3,7 @@
  * save's checks, and answer the diff and impact while storing, auditing and applying nothing. A
  * save carrying the review's undo leaves those fields as stored. GraphQL and REST answer the same.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { accessOf, capabilitiesOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -14,9 +14,9 @@ import { type FakeCaddy, installFakeCaddy } from '../../helpers/caddy-admin';
 let db: TestDb;
 let sessionUserId: number | null = null;
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
-vi.mock('next-intl/server', () => nextIntlServerMock());
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('next-intl/server', () => nextIntlServerMock());
+mock.module('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 import { desc, eq } from 'drizzle-orm';
 import { graphql } from 'graphql';

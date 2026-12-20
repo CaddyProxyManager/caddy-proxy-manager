@@ -2,7 +2,7 @@
  * Caddy refusing a CRS plugin Coraza cannot build (src/lib/waf/crs-plugins/recovery.ts). A fake load
  * builds the real plugin rules and refuses those containing a plugin marked bad.
  */
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { createTestDb, type TestDb } from '../../helpers/db';
@@ -20,9 +20,9 @@ let quotesRuleId = false;
 let alwaysRefuse = false;
 const loads: string[][] = [];
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
-vi.mock('../../../src/lib/audit', () => ({ logAuditEvent: audit }));
-vi.mock('../../../src/lib/settings', () => ({
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('../../../src/lib/audit', () => ({ logAuditEvent: audit }));
+mock.module('../../../src/lib/settings', () => ({
   getWafSettings: async () => globalWaf,
   getDashboardSettings: async () => ({ options: { meta: null } }),
   getSetting: async (key: string) => structuredClone(settingsStore.get(key) ?? null),
@@ -30,7 +30,7 @@ vi.mock('../../../src/lib/settings', () => ({
     settingsStore.set(key, structuredClone(value));
   },
 }));
-vi.mock('../../../src/lib/caddy', () => ({
+mock.module('../../../src/lib/caddy', () => ({
   applyCaddyConfig: () => loadWithCrsPluginRecovery(fakeLoad),
 }));
 

@@ -32,7 +32,9 @@ describe('dbModuleMock', () => {
     let sites = 0;
     for (const file of new Glob('**/*.test.{ts,tsx}').scanSync(resolve(import.meta.dir, '../..'))) {
       const source = readFileSync(resolve(import.meta.dir, '../..', file), 'utf8');
-      for (const [, factory] of source.matchAll(/vi\.mock\(\s*'[^']*src\/lib\/db',\s*([^\n]*)/g)) {
+      for (const [, factory] of source.matchAll(
+        /mock\.module\(\s*'[^']*src\/lib\/db',\s*([^\n]*)/g,
+      )) {
         sites++;
         if (!factory.startsWith('() => dbModuleMock(')) inline.push(file);
       }

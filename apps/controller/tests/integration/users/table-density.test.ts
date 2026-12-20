@@ -1,5 +1,5 @@
 /** Read on every navigation, so an unreadable row must fall back rather than throw. */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { nextIntlServerMock } from '../../helpers/next-intl';
@@ -15,10 +15,10 @@ const { createTestDb } = await import('../../helpers/db');
 // A Bun mock factory must be synchronous; an async one never resolves and the file hangs.
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
-vi.mock('next-intl/server', () => nextIntlServerMock());
-vi.mock('next/cache', () => ({ revalidatePath: () => {} }));
-vi.mock('@/src/lib/auth', () => ({
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('next-intl/server', () => nextIntlServerMock());
+mock.module('next/cache', () => ({ revalidatePath: () => {} }));
+mock.module('@/src/lib/auth', () => ({
   requireUser: async () => ({ user: { id: ctx.userId, role: 'viewer' } }),
 }));
 

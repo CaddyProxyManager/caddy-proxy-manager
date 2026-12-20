@@ -2,7 +2,7 @@
  * The startup secret passes in instrumentation.ts: where they run relative to what reads the
  * secrets, and what they log.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 
 const mocks = vi.hoisted(() => ({
@@ -20,21 +20,24 @@ function step<T>(name: string, value?: T) {
 
 const actualConfig = await import('../../../src/lib/config');
 
-vi.mock('../../../src/lib/runtime/runtime-guard', () => ({ assertBunRuntime: () => {} }));
-vi.mock('../../../src/lib/config', () => ({ ...actualConfig, validateProductionConfig: () => {} }));
-vi.mock('../../../src/lib/demo/mode', () => ({ isDemoMode: () => false }));
-vi.mock('../../../src/lib/db/init', () => ({ ensureAdminUser: step('ensureAdminUser') }));
-vi.mock('../../../src/lib/setup', () => ({ backfillSetupCompletion: step('backfillSetup') }));
-vi.mock('../../../src/lib/models/certificates', () => ({
+mock.module('../../../src/lib/runtime/runtime-guard', () => ({ assertBunRuntime: () => {} }));
+mock.module('../../../src/lib/config', () => ({
+  ...actualConfig,
+  validateProductionConfig: () => {},
+}));
+mock.module('../../../src/lib/demo/mode', () => ({ isDemoMode: () => false }));
+mock.module('../../../src/lib/db/init', () => ({ ensureAdminUser: step('ensureAdminUser') }));
+mock.module('../../../src/lib/setup', () => ({ backfillSetupCompletion: step('backfillSetup') }));
+mock.module('../../../src/lib/models/certificates', () => ({
   migrateLegacyCertificateStorage: step('certificates', 0),
 }));
-vi.mock('../../../src/lib/models/ca-certificates', () => ({
+mock.module('../../../src/lib/models/ca-certificates', () => ({
   migrateLegacyCaCertificateStorage: step('caCertificates', 0),
 }));
-vi.mock('../../../src/lib/settings/plaintext-credentials', () => ({
+mock.module('../../../src/lib/settings/plaintext-credentials', () => ({
   encryptPlaintextDnsCredentials: step('plaintextDns', 0),
 }));
-vi.mock('../../../src/lib/secrets/rotation', () => ({
+mock.module('../../../src/lib/secrets/rotation', () => ({
   reencryptStoredSecrets: async () => {
     mocks.order.push('rotation');
     return mocks.reencryptStoredSecrets();
@@ -42,7 +45,7 @@ vi.mock('../../../src/lib/secrets/rotation', () => ({
 }));
 // Spread: the preload already loaded it, so an omitted name would stay real anyway, but silently.
 const actualConnection = await import('../../../src/lib/db/connection');
-vi.mock('../../../src/lib/db/connection', () => ({
+mock.module('../../../src/lib/db/connection', () => ({
   ...actualConnection,
   purgeDeletedDatabaseContent: (force: boolean) => {
     mocks.order.push('purge');
@@ -50,34 +53,36 @@ vi.mock('../../../src/lib/db/connection', () => ({
     return false;
   },
 }));
-vi.mock('../../../src/lib/caddy', () => ({ applyCaddyConfig: step('applyCaddyConfig') }));
-vi.mock('../../../src/lib/caddy/image-build', () => ({
+mock.module('../../../src/lib/caddy', () => ({ applyCaddyConfig: step('applyCaddyConfig') }));
+mock.module('../../../src/lib/caddy/image-build', () => ({
   ensureCrowdSecModule: step('ensureCrowdSecModule', true),
   ensureDynamicDnsModule: step('ensureDynamicDnsModule', true),
 }));
-vi.mock('../../../src/lib/agent/desired-state', () => ({
+mock.module('../../../src/lib/agent/desired-state', () => ({
   pushDesiredState: step('pushDesiredState'),
 }));
-vi.mock('../../../src/lib/caddy/monitor', () => ({
+mock.module('../../../src/lib/caddy/monitor', () => ({
   noteStartupApply: () => {},
   startCaddyMonitoring: () => {},
 }));
-vi.mock('../../../src/lib/clickhouse/client', () => ({
+mock.module('../../../src/lib/clickhouse/client', () => ({
   initClickHouse: async () => {},
   closeClickHouse: () => {},
 }));
-vi.mock('../../../src/lib/agent/bootstrap', () => ({ ensureBootstrapToken: async () => {} }));
-vi.mock('../../../src/lib/agent/fleet-config', () => ({ pushFleetConfig: async () => {} }));
-vi.mock('../../../src/lib/agent/managed-services', () => ({
+mock.module('../../../src/lib/agent/bootstrap', () => ({ ensureBootstrapToken: async () => {} }));
+mock.module('../../../src/lib/agent/fleet-config', () => ({ pushFleetConfig: async () => {} }));
+mock.module('../../../src/lib/agent/managed-services', () => ({
   applyManagedServices: async () => {},
 }));
-vi.mock('../../../src/lib/geoip/updater', () => ({ startGeoipUpdater: () => {} }));
-vi.mock('../../../src/lib/waf/crs-plugins/sync', () => ({ startCrsRegistryUpdater: () => {} }));
-vi.mock('../../../src/lib/security/housekeeping', () => ({ startSecurityHousekeeping: () => {} }));
-vi.mock('../../../src/lib/models/waf-exclusions', () => ({
+mock.module('../../../src/lib/geoip/updater', () => ({ startGeoipUpdater: () => {} }));
+mock.module('../../../src/lib/waf/crs-plugins/sync', () => ({ startCrsRegistryUpdater: () => {} }));
+mock.module('../../../src/lib/security/housekeeping', () => ({
+  startSecurityHousekeeping: () => {},
+}));
+mock.module('../../../src/lib/models/waf-exclusions', () => ({
   migrateLegacyWafSuppressions: async () => 0,
 }));
-vi.mock('../../../src/lib/models/crs-plugins', () => ({
+mock.module('../../../src/lib/models/crs-plugins', () => ({
   installedCrsPluginRepositories: [],
   assertCrsPluginIdsExist: async () => {},
 }));

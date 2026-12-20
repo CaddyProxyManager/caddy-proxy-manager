@@ -3,7 +3,7 @@
  * demo account cannot touch them, a passkey sign-in skips the password path's throttle, and SCIM's
  * other methods reach the library.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { testTranslator } from '@/tests/helpers/next-intl';
 
@@ -15,7 +15,7 @@ const ctx = vi.hoisted(() => ({
   audits: [] as Array<{ action: string; summary: string; userId: number }>,
 }));
 
-vi.mock('@/src/lib/auth/server', () => ({
+mock.module('@/src/lib/auth/server', () => ({
   getAuth: async () => ({
     handler: async (request: Request) => {
       ctx.seen.push(new URL(request.url).pathname);
@@ -26,15 +26,15 @@ vi.mock('@/src/lib/auth/server', () => ({
   }),
 }));
 
-vi.mock('@/src/lib/models/audit', () => ({
+mock.module('@/src/lib/models/audit', () => ({
   createAuditEvent: async (event: { action: string; summary: string; userId: number }) => {
     ctx.audits.push(event);
   },
 }));
 
-vi.mock('@/src/lib/captcha/settings', () => ({ getActiveCaptcha: async () => null }));
+mock.module('@/src/lib/captcha/settings', () => ({ getActiveCaptcha: async () => null }));
 
-vi.mock('next-intl/server', () => ({
+mock.module('next-intl/server', () => ({
   getTranslations: async (namespace?: string) => testTranslator(namespace),
 }));
 

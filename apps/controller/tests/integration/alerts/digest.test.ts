@@ -2,7 +2,7 @@
  * The daily digest: what it collects with and without ClickHouse, how it reads in each
  * recipient's time zone, that its chat forms keep to their limits, and that a slot is sent once.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -19,9 +19,9 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 const realClient = await import('../../../src/lib/clickhouse/client');
-vi.mock('../../../src/lib/clickhouse/client', () => ({
+mock.module('../../../src/lib/clickhouse/client', () => ({
   ...realClient,
   isAnalyticsEnabled: async () => ctx.analytics,
   queryRows: async (sql: string) => {
@@ -44,7 +44,7 @@ vi.mock('../../../src/lib/clickhouse/client', () => ({
   },
 }));
 const realAttention = await import('../../../src/lib/attention');
-vi.mock('../../../src/lib/attention', () => ({
+mock.module('../../../src/lib/attention', () => ({
   ...realAttention,
   collectAttention: async () => ({ items: ctx.attention, skipped: [], truncated: 0 }),
 }));

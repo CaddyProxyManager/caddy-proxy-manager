@@ -2,7 +2,7 @@
  * The analytics page's report and the traffic signals, run for real against the SQLite analytics
  * store (the ClickHouse SQL, translated), on rows small enough to count by hand.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -14,7 +14,7 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const client = await import('../../../src/lib/clickhouse/client');
 const { getAnalyticsReport, getAnalyticsTopList } = await import(

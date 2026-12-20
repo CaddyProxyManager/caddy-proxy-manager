@@ -1,5 +1,5 @@
 /** Access lists' country, continent and ASN rules, rule expiry, deny response and stats. */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
@@ -11,8 +11,8 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
-vi.mock('../../../src/lib/caddy', () => ({ applyCaddyConfig: vi.fn(async () => {}) }));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/caddy', () => ({ applyCaddyConfig: vi.fn(async () => {}) }));
 
 import * as schema from '../../../src/lib/db/schema';
 import {

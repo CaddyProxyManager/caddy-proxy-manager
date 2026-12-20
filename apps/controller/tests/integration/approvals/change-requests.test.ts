@@ -5,7 +5,7 @@
  * once, an administrator's bypass is audited and alerted, and API tokens wait (202) or skip it as
  * "Apply to API tokens" says.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { asc, eq } from 'drizzle-orm';
 import { graphql } from 'graphql';
 import { vi } from '@/tests/helpers/vi';
@@ -19,7 +19,7 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 import * as schema from '../../../src/lib/db/schema';
 import { logAuditEvent } from '../../../src/lib/audit';

@@ -4,17 +4,16 @@
  * restore as new revisions; missing references and domain conflicts refused; audit events naming
  * their revision.
  */
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it, mock } from 'bun:test';
 import { capabilitiesOf } from '@/tests/helpers/access';
 import { asc, eq } from 'drizzle-orm';
 import { graphql } from 'graphql';
-import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import { auditEvents } from '@/tests/helpers/audit-events';
 import { createTestDb, type TestDb } from '../../helpers/db';
 
 let db: TestDb;
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => db));
 
 import * as schema from '../../../src/lib/db/schema';
 import { DomainError } from '../../../src/lib/errors/domain-error';

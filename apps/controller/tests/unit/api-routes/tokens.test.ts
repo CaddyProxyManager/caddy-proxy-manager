@@ -1,15 +1,15 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { accessOf } from '@/tests/helpers/access';
 import { vi } from '@/tests/helpers/vi';
 
-vi.mock('@/src/lib/models/api-tokens', () => ({
+mock.module('@/src/lib/models/api-tokens', () => ({
   createApiToken: vi.fn(),
   listApiTokens: vi.fn(),
   listAllApiTokens: vi.fn(),
   deleteApiToken: vi.fn(),
 }));
 
-vi.mock('@/src/lib/api/auth', () => {
+mock.module('@/src/lib/api/auth', () => {
   const ApiAuthError = class extends Error {
     status: number;
     constructor(msg: string, status: number) {

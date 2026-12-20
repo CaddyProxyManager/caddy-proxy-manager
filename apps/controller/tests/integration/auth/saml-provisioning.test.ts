@@ -3,14 +3,13 @@
  * on the first sign-in and every later one, linking by email domain, the registration setting,
  * and which of the plugin's routes stay reachable.
  */
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, mock } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { nextIntlServerMock } from '@/tests/helpers/next-intl';
-import { vi } from '@/tests/helpers/vi';
 import { CookieJar, bootSaml, outcome, registerSamlCleanup } from '@/tests/helpers/saml-harness';
 import { signedResponse } from '@/tests/helpers/saml-idp';
 
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('next-intl/server', () => nextIntlServerMock());
 registerSamlCleanup();
 
 const REGISTRATION = { AUTH_ALLOW_OAUTH_REGISTRATION: 'true' };

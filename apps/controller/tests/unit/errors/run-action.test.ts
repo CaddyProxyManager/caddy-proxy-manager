@@ -1,8 +1,7 @@
-import { describe, it, expect } from 'bun:test';
-import { vi } from '@/tests/helpers/vi';
+import { describe, it, expect, mock } from 'bun:test';
 import { nextIntlServerMock } from '@/tests/helpers/next-intl';
 
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('next-intl/server', () => nextIntlServerMock());
 
 import messages from '../../../messages/en.json';
 import { redirect } from 'next/navigation';

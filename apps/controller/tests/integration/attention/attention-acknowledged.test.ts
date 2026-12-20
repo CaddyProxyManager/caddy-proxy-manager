@@ -2,7 +2,7 @@
  * Acknowledged Needs attention items: hidden from the overview by id and code, audited, and
  * forgotten once the condition clears so a recurrence shows again.
  */
-import { beforeEach, describe, expect, it, spyOn } from 'bun:test';
+import { beforeEach, describe, expect, it, spyOn, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -14,7 +14,7 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const schema = await import('../../../src/lib/db/schema');
 const acks = await import('../../../src/lib/attention/acknowledged');

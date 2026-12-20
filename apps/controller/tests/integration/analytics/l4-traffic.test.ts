@@ -2,7 +2,7 @@
  * L4 connections end to end against the SQLite analytics store: an agent's rows checked and kept
  * to the ports it serves, then one host's last day read back by protocol and port.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, it, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { dbModuleMock } from '@/tests/helpers/db-module';
 import type { TestDb } from '../../helpers/db';
@@ -13,7 +13,7 @@ const { createTestDb } = await import('../../helpers/db');
 
 ctx.db = await createTestDb();
 
-vi.mock('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
+mock.module('../../../src/lib/db', () => dbModuleMock(() => ctx.db));
 
 const schema = await import('../../../src/lib/db/schema');
 const client = await import('../../../src/lib/clickhouse/client');

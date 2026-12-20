@@ -95,4 +95,4 @@ export function crsTuningDirectives(tuning: WafTuning | null | undefined): strin
 }
 
 /** The rule set docker/caddy/go.mod pins (coraza-coreruleset); a unit test holds them together. */
-export const CRS_VERSION = "4.30.0";
+export const CRS_VERSION = "4.31.0";

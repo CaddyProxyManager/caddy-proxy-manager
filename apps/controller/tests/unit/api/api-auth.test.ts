@@ -1,18 +1,18 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 
-vi.mock('@/src/lib/models/api-tokens', () => ({
+mock.module('@/src/lib/models/api-tokens', () => ({
   validateToken: vi.fn(),
 }));
 
-vi.mock('@/src/lib/auth', () => ({
+mock.module('@/src/lib/auth', () => ({
   auth: vi.fn(),
   checkSameOrigin: vi.fn(() => null),
 }));
 
 // No groups, so a role's own capabilities decide; this file has no database.
 const actualGrants = await import('@/src/lib/models/group-grants');
-vi.mock('@/src/lib/models/group-grants', () => ({
+mock.module('@/src/lib/models/group-grants', () => ({
   ...actualGrants,
   groupIdsOf: async () => [],
   rolesOfGroups: async () => [],

@@ -1,18 +1,18 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, mock } from 'bun:test';
 import { vi } from '@/tests/helpers/vi';
 import { nextIntlServerMock } from '@/tests/helpers/next-intl';
 import forge from 'node-forge';
 
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+mock.module('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 // The action translates the password rule, and a unit test has no request to resolve one from.
-vi.mock('next-intl/server', () => nextIntlServerMock());
+mock.module('next-intl/server', () => nextIntlServerMock());
 
-vi.mock('@/src/lib/auth', () => ({
+mock.module('@/src/lib/auth', () => ({
   requireUser: vi.fn().mockResolvedValue({ user: { id: '1', role: 'admin' } }),
 }));
 
-vi.mock('@/src/lib/models/ca-certificates', () => ({
+mock.module('@/src/lib/models/ca-certificates', () => ({
   createCaCertificate: vi.fn(),
   deleteCaCertificate: vi.fn(),
   updateCaCertificate: vi.fn(),
@@ -20,7 +20,7 @@ vi.mock('@/src/lib/models/ca-certificates', () => ({
   getCaCertificate: vi.fn(),
 }));
 
-vi.mock('@/src/lib/models/issued-client-certificates', () => ({
+mock.module('@/src/lib/models/issued-client-certificates', () => ({
   createIssuedClientCertificate: vi.fn(),
   revokeIssuedClientCertificate: vi.fn(),
 }));

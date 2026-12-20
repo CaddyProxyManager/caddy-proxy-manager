@@ -2,7 +2,7 @@
  * The one route that deletes sessions on an unauthenticated POST. The refusal's shape matters: an
  * IdP retries a 5xx, gives up on a 400, and `error_description` is all an operator can debug with.
  */
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import type { NextRequest } from 'next/server';
 import { SignJWT, exportJWK, generateKeyPair } from 'jose';
 import { vi } from '@/tests/helpers/vi';
@@ -17,10 +17,10 @@ import { spentNonces } from '@/src/lib/db/schema';
 
 // Spent values are shared by every replica, so they live in the database.
 const testDb = await createTestDb();
-vi.mock('@/src/lib/db', () => dbModuleMock(() => testDb));
+mock.module('@/src/lib/db', () => dbModuleMock(() => testDb));
 
 /**
- * A spy, not `vi.mock`: Bun's module mocks leak into every later file in the process, which broke
+ * A spy, not `mock.module`: Bun's module mocks leak into every later file in the process, which broke
  * oidc-backchannel-logout.test.ts in single-process runs. `restoreAllMocks` undoes a spy.
  */
 let listProviders: ReturnType<typeof vi.spyOn<typeof providerModel, 'listEnabledOAuthProviders'>>;
