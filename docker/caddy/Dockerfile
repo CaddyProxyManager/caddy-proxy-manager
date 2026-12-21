@@ -53,7 +53,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 # Alpine like the builder, so a cgo plugin still works. Not caddy:<version>, whose binary would sit
 # under ours as ~50MB of dead weight. The compose healthcheck uses busybox's wget.
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 # 10000 avoids clashing with system users.
 ARG PUID=10000
