@@ -1,5 +1,5 @@
 import { cookies, headers } from "next/headers";
-import { getRequestConfig } from "next-intl/server";
+import type { getRequestConfig } from "next-intl/server";
 import { LOCALE_COOKIE, resolveLocale } from "@/src/lib/locale";
 import { TIME_ZONE_COOKIE, resolveTimeZone } from "@/src/lib/locale/time-zone";
 import { requestDisplayPreferences } from "@/src/lib/users/display-preferences";
@@ -8,8 +8,11 @@ import { requestDisplayPreferences } from "@/src/lib/users/display-preferences";
  * vinext discovers this file by path and registers the `next-intl/config` alias itself, so there
  * is no `createNextIntlPlugin` in next.config.mjs - the wrapper reads `next/package.json` and
  * throws under Vite. Moving or renaming this file silently disables next-intl.
+ *
+ * Only the type of `getRequestConfig`, which returns its argument: `next-intl/server` imports this
+ * file, and a dev reload that enters the cycle there finds the function still undefined.
  */
-export default getRequestConfig(async () => {
+const requestConfig: Parameters<typeof getRequestConfig>[0] = async () => {
   const [cookieStore, headerList, preferences] = await Promise.all([
     cookies(),
     headers(),
@@ -28,4 +31,6 @@ export default getRequestConfig(async () => {
     // ENVIRONMENT_FALLBACK on the first server render of any translated page.
     timeZone: preferences?.timeZone ?? resolveTimeZone(cookieStore.get(TIME_ZONE_COOKIE)?.value),
   };
-});
+};
+
+export default requestConfig;
