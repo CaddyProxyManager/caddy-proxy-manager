@@ -8,6 +8,8 @@ import { waitForHydration } from './hydration';
 // By test id: at mobile width the app shell adds a second navigation landmark, so
 // '[role="navigation"]' would find the menu bar instead of the rail.
 export const SETTINGS_SIDEBAR = '[data-testid="settings-rail"]';
+/** The dashboard's own rail, which stays beside the settings one. */
+export const MAIN_RAIL = '[data-testid="main-rail"]';
 
 /**
  * Click a settings section and wait on its level-1 heading, which cannot render while the click

@@ -3995,7 +3995,6 @@
     "autoLinkAccounts": "Auto-link accounts",
     "backChannelLogoutHelp": "Optional. Set this as the provider's back-channel logout URL and CPM will end a user's sessions when the identity provider ends theirs.",
     "backChannelLogoutUrl": "Back-channel logout URL",
-    "backToDashboard": "Back to dashboard",
     "behavior": "Behaviour",
     "caRootCertificatePem": "CA root certificate (PEM)",
     "callbackUrl": "Callback URL",

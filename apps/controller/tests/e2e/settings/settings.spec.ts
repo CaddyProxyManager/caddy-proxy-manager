@@ -2,6 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test';
 import { applyStagedChanges, expectStaged } from '../../helpers/staged-settings';
 import {
   goToSetting,
+  MAIN_RAIL,
   pageSave,
   savePage,
   saveSetting,
@@ -19,7 +20,7 @@ const SETTINGS_ORIGIN = 'http://localhost:3000';
  * visible before the listener exists, and a listener has no DOM to wait on.
  */
 async function openPaletteWithKeyboard(page: Page) {
-  await expect(page.locator(SETTINGS_SIDEBAR).getByText('Search…', { exact: true })).toBeVisible();
+  await expect(page.locator(MAIN_RAIL).getByText('Search…', { exact: true })).toBeVisible();
   await expect(async () => {
     await page.keyboard.press('ControlOrMeta+k');
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 1_000 });
@@ -82,7 +83,7 @@ test.describe('Settings - page load & layout', () => {
 
   test('sidebar search button is visible with keyboard hint', async ({ page }) => {
     await page.goto('/settings/general');
-    const sidebar = page.locator(SETTINGS_SIDEBAR);
+    const sidebar = page.locator(MAIN_RAIL);
     await expect(sidebar.getByText('Search…', { exact: true })).toBeVisible();
     await expect(sidebar.locator('kbd').first()).toBeVisible();
   });
@@ -91,6 +92,54 @@ test.describe('Settings - page load & layout', () => {
 // ─── Sidebar navigation ─────────────────────────────────────────────────────
 
 test.describe('Settings - sidebar navigation', () => {
+  test('Settings opens as a sub-menu without leaving the page', async ({ page }) => {
+    await page.goto('/waf');
+    await waitForHydration(page);
+    const panel = page.locator(SETTINGS_SIDEBAR);
+    const row = page.locator(MAIN_RAIL).getByRole('link', { name: 'Settings', exact: true });
+    await expect(panel).toHaveCount(0);
+    await expect(row).toHaveAttribute('aria-expanded', 'false');
+
+    await row.click();
+    await expect(panel).toBeVisible();
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+    await expect(page).toHaveURL('/waf');
+
+    await panel.getByRole('button', { name: 'Close' }).click();
+    await expect(panel).toHaveCount(0);
+    await expect(row).toBeFocused();
+
+    await row.click();
+    await panel.getByRole('link', { name: 'DNS', exact: true }).click();
+    await expect(page).toHaveURL('/settings/dns');
+    await expect(panel).toBeVisible();
+  });
+
+  test('the main rail stays on settings pages, and leaving closes the sub-menu', async ({
+    page,
+  }) => {
+    await page.goto('/settings/general');
+    await waitForHydration(page);
+    await expect(page.locator(SETTINGS_SIDEBAR)).toBeVisible();
+    await page.locator(MAIN_RAIL).getByRole('link', { name: 'WAF', exact: true }).click();
+    await expect(page).toHaveURL('/waf');
+    await expect(page.locator(SETTINGS_SIDEBAR)).toHaveCount(0);
+  });
+
+  test('with room for one rail, the sub-menu opens on a click and Escape closes it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 800 });
+    await page.goto('/settings/general');
+    await waitForHydration(page);
+    const panel = page.locator(SETTINGS_SIDEBAR);
+    await expect(panel).toBeHidden();
+    await page.locator(MAIN_RAIL).getByRole('link', { name: 'Settings', exact: true }).click();
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+  });
+
   test('clicking a nav item switches the detail pane', async ({ page }) => {
     await page.goto('/settings/general');
     await expect(page.getByRole('heading', { level: 1, name: 'General' })).toBeVisible();
@@ -179,7 +228,7 @@ test.describe('Settings - Cmd-K palette', () => {
   test('clicking the search button opens the command palette', async ({ page }) => {
     await page.goto('/settings/general');
     await waitForHydration(page);
-    await page.locator(SETTINGS_SIDEBAR).getByText('Search…', { exact: true }).click();
+    await page.locator(MAIN_RAIL).getByText('Search…', { exact: true }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
   });
 

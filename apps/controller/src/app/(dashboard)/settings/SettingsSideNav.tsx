@@ -1,55 +1,64 @@
 "use client";
 
-/** Settings takes over the rail rather than nesting a second; its first row is the only exit. */
+/** Opens beside the dashboard rail from its Settings row, on any page; only its items navigate. */
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SideNav, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
-import { VStack } from "@astryxdesign/core/Stack";
-import { ArrowLeft, DatabaseBackup, History, LayoutGrid, RadioTower } from "lucide-react";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
+import { DatabaseBackup, History, LayoutGrid, RadioTower, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
 import {
   SETTINGS_GROUPS,
   SETTINGS_HUES,
-  STAGED_SLOT_ID,
   settingsGroupLabel,
   settingsSectionName,
 } from "./sections";
 import { ACCENTS } from "@/src/components/ui/accent";
-import { PaletteSearchButton } from "@/src/components/command-palette/GlobalCommandPalette";
 import { storageKeysForSection } from "@/src/lib/settings/section-keys";
 
+/** What the rail's Settings row controls. */
+export const SETTINGS_PANEL_ID = "settings-panel";
+
 export default function SettingsSideNav({
-  footer,
+  isAutoOpen,
+  onClose,
   stagedKeys,
 }: {
-  /** Reused from the dashboard rail so the two do not drift. */
-  footer: ReactNode;
+  /** Open because the page is a settings one, not by a click: globals.css hides that when narrow. */
+  isAutoOpen: boolean;
+  onClose: () => void;
   /** Pending edits, so a section carrying one is marked. */
   stagedKeys: readonly string[];
 }) {
   const t = useTranslations("settings");
+  const tCommon = useTranslations("common");
   const tNav = useTranslations("nav");
   const pathname = usePathname();
   const staged = new Set(stagedKeys);
 
   return (
     <SideNav
-      footer={
-        <VStack gap={2}>
-          {/* The page fills this: the rail is the layout's, the staged change set the page's. */}
-          <div id={STAGED_SLOT_ID} />
-          {footer}
-        </VStack>
-      }
+      id={SETTINGS_PANEL_ID}
+      aria-label={tNav("settings")}
+      className="cpm-settings-panel"
+      data-auto={isAutoOpen || undefined}
       data-testid="settings-rail"
+      header={
+        <SideNavHeading
+          heading={tNav("settings")}
+          headerEndContent={
+            <IconButton
+              variant="ghost"
+              size="sm"
+              label={tCommon("close")}
+              icon={<X />}
+              onClick={onClose}
+            />
+          }
+        />
+      }
     >
-      <VStack gap={2} padding={2}>
-        <SideNavItem as={Link} href="/" label={t("backToDashboard")} icon={<ArrowLeft />} />
-        <PaletteSearchButton />
-      </VStack>
-
       <SideNavSection title={tNav("settings")} isHeaderHidden>
         <SideNavItem
           as={Link}
