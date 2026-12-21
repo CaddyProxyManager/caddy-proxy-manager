@@ -47,7 +47,7 @@ RUN case "$TARGETARCH" in \
 # The binary carries its own musl-linked Bun, which still loads libgcc and libstdc++. node_modules
 # is installed on Debian, so a native addon in it must ship a musl build too: today only sharp
 # (next's optional dependency) does, and nothing imports it.
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runner
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS runner
 ARG PUID=10001
 ARG PGID=10001
 
