@@ -5,7 +5,7 @@
  * control go to the rail (the header on a phone), so neither moves with the scroll.
  */
 
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, use, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useMediaQuery } from "@astryxdesign/core/hooks";
 import { Breadcrumbs, BreadcrumbItem } from "@astryxdesign/core/Breadcrumbs";
@@ -19,8 +19,8 @@ import {
   settingsGroupLabel,
   settingsSectionName,
   HEADER_HEIGHT_VAR,
-  STAGED_SLOT_ID,
 } from "./sections";
+import { StagedSlot } from "./staged-slot";
 import { RailStagedBlock, RevisionPill, StagedControls } from "./StagedChanges";
 import { wideMeasure } from "@/components/ui/measure";
 
@@ -80,8 +80,7 @@ const NARROW = "(max-width: 767px)";
  */
 function StagedSummary({ staged }: { staged: StagedView }) {
   const isNarrow = useMediaQuery(NARROW);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => setSlot(document.getElementById(STAGED_SLOT_ID)), []);
+  const slot = use(StagedSlot);
 
   if (slot && !isNarrow) return createPortal(<RailStagedBlock staged={staged} />, slot);
   if (!isNarrow) return null;

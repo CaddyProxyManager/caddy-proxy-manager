@@ -1,13 +1,13 @@
 "use client";
 
-/** Opens beside the dashboard rail from its Settings row, on any page; only its items navigate. */
+/** Settings takes over the rail rather than nesting a second; Back swaps the main menu in again. */
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconButton } from "@astryxdesign/core/IconButton";
-import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
-import { DatabaseBackup, History, LayoutGrid, RadioTower, X } from "lucide-react";
+import { SideNav, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
+import { ArrowLeft, DatabaseBackup, History, LayoutGrid, RadioTower } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { ReactNode, Ref } from "react";
 import {
   SETTINGS_GROUPS,
   SETTINGS_HUES,
@@ -17,17 +17,23 @@ import {
 import { ACCENTS } from "@/src/components/ui/accent";
 import { storageKeysForSection } from "@/src/lib/settings/section-keys";
 
-/** What the rail's Settings row controls. */
-export const SETTINGS_PANEL_ID = "settings-panel";
-
 export default function SettingsSideNav({
-  isAutoOpen,
-  onClose,
+  header,
+  hasEntered,
+  backRef,
+  onBack,
+  footer,
   stagedKeys,
 }: {
-  /** Open because the page is a settings one, not by a click: globals.css hides that when narrow. */
-  isAutoOpen: boolean;
-  onClose: () => void;
+  /** The dashboard rail's own, as the footer is. */
+  header: ReactNode;
+  /** Swapped in, rather than there when the page loaded: slides in. */
+  hasEntered: boolean;
+  backRef: Ref<HTMLElement>;
+  /** Swaps the menu only; the page stays. */
+  onBack: () => void;
+  /** Reused from the dashboard rail so the two do not drift. */
+  footer: ReactNode;
   /** Pending edits, so a section carrying one is marked. */
   stagedKeys: readonly string[];
 }) {
@@ -39,25 +45,21 @@ export default function SettingsSideNav({
 
   return (
     <SideNav
-      id={SETTINGS_PANEL_ID}
-      aria-label={tNav("settings")}
-      className="cpm-settings-panel"
-      data-auto={isAutoOpen || undefined}
-      data-testid="settings-rail"
-      header={
-        <SideNavHeading
-          heading={tNav("settings")}
-          headerEndContent={
-            <IconButton
-              variant="ghost"
-              size="sm"
-              label={tCommon("close")}
-              icon={<X />}
-              onClick={onClose}
-            />
-          }
-        />
+      header={header}
+      // Pinned, so the way back stays put while the sections scroll.
+      topContent={
+        <div className="cpm-rail-back">
+          <SideNavItem
+            ref={backRef}
+            onClick={onBack}
+            label={tCommon("back")}
+            icon={<ArrowLeft />}
+          />
+        </div>
       }
+      data-enter={hasEntered || undefined}
+      footer={footer}
+      data-testid="settings-rail"
     >
       <SideNavSection title={tNav("settings")} isHeaderHidden>
         <SideNavItem

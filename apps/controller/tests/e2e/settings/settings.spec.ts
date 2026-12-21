@@ -20,7 +20,7 @@ const SETTINGS_ORIGIN = 'http://localhost:3000';
  * visible before the listener exists, and a listener has no DOM to wait on.
  */
 async function openPaletteWithKeyboard(page: Page) {
-  await expect(page.locator(MAIN_RAIL).getByText('Search…', { exact: true })).toBeVisible();
+  await expect(page.locator(SETTINGS_SIDEBAR).getByText('Search…', { exact: true })).toBeVisible();
   await expect(async () => {
     await page.keyboard.press('ControlOrMeta+k');
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 1_000 });
@@ -83,7 +83,7 @@ test.describe('Settings - page load & layout', () => {
 
   test('sidebar search button is visible with keyboard hint', async ({ page }) => {
     await page.goto('/settings/general');
-    const sidebar = page.locator(MAIN_RAIL);
+    const sidebar = page.locator(SETTINGS_SIDEBAR);
     await expect(sidebar.getByText('Search…', { exact: true })).toBeVisible();
     await expect(sidebar.locator('kbd').first()).toBeVisible();
   });
@@ -92,52 +92,51 @@ test.describe('Settings - page load & layout', () => {
 // ─── Sidebar navigation ─────────────────────────────────────────────────────
 
 test.describe('Settings - sidebar navigation', () => {
-  test('Settings opens as a sub-menu without leaving the page', async ({ page }) => {
+  test('Settings swaps the rail without leaving the page, and Back swaps it back', async ({
+    page,
+  }) => {
     await page.goto('/waf');
     await waitForHydration(page);
-    const panel = page.locator(SETTINGS_SIDEBAR);
-    const row = page.locator(MAIN_RAIL).getByRole('link', { name: 'Settings', exact: true });
-    await expect(panel).toHaveCount(0);
-    await expect(row).toHaveAttribute('aria-expanded', 'false');
+    const settings = page.locator(SETTINGS_SIDEBAR);
+    const main = page.locator(MAIN_RAIL);
+    const row = main.getByRole('link', { name: 'Settings', exact: true });
+    const back = settings.getByRole('button', { name: 'Back', exact: true });
 
     await row.click();
-    await expect(panel).toBeVisible();
-    await expect(row).toHaveAttribute('aria-expanded', 'true');
+    await expect(settings).toBeVisible();
+    await expect(main).toHaveCount(0);
+    await expect(back).toBeFocused();
+    await expect(settings.getByRole('link', { name: /^Caddy Proxy Manager/ })).toBeVisible();
     await expect(page).toHaveURL('/waf');
 
-    await panel.getByRole('button', { name: 'Close' }).click();
-    await expect(panel).toHaveCount(0);
+    await back.click();
+    await expect(settings).toHaveCount(0);
     await expect(row).toBeFocused();
 
     await row.click();
-    await panel.getByRole('link', { name: 'DNS', exact: true }).click();
+    await settings.getByRole('link', { name: 'DNS', exact: true }).click();
     await expect(page).toHaveURL('/settings/dns');
-    await expect(panel).toBeVisible();
+    await expect(settings).toBeVisible();
   });
 
-  test('the main rail stays on settings pages, and leaving closes the sub-menu', async ({
+  test('Back on a settings page keeps the page and its revision, and leads out', async ({
     page,
   }) => {
     await page.goto('/settings/general');
     await waitForHydration(page);
-    await expect(page.locator(SETTINGS_SIDEBAR)).toBeVisible();
-    await page.locator(MAIN_RAIL).getByRole('link', { name: 'WAF', exact: true }).click();
+    const settings = page.locator(SETTINGS_SIDEBAR);
+    const main = page.locator(MAIN_RAIL);
+    const revision = /^Revision #/;
+    await expect(settings.getByRole('link', { name: revision })).toBeVisible();
+
+    await settings.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page).toHaveURL('/settings/general');
+    await expect(main.getByRole('link', { name: revision })).toBeVisible();
+
+    await main.getByRole('link', { name: 'WAF', exact: true }).click();
     await expect(page).toHaveURL('/waf');
-    await expect(page.locator(SETTINGS_SIDEBAR)).toHaveCount(0);
-  });
-
-  test('with room for one rail, the sub-menu opens on a click and Escape closes it', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 900, height: 800 });
-    await page.goto('/settings/general');
-    await waitForHydration(page);
-    const panel = page.locator(SETTINGS_SIDEBAR);
-    await expect(panel).toBeHidden();
-    await page.locator(MAIN_RAIL).getByRole('link', { name: 'Settings', exact: true }).click();
-    await expect(panel).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(panel).toHaveCount(0);
+    await expect(main).toBeVisible();
+    await expect(settings).toHaveCount(0);
   });
 
   test('clicking a nav item switches the detail pane', async ({ page }) => {
@@ -228,7 +227,7 @@ test.describe('Settings - Cmd-K palette', () => {
   test('clicking the search button opens the command palette', async ({ page }) => {
     await page.goto('/settings/general');
     await waitForHydration(page);
-    await page.locator(MAIN_RAIL).getByText('Search…', { exact: true }).click();
+    await page.locator(SETTINGS_SIDEBAR).getByText('Search…', { exact: true }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
   });
 

@@ -1,15 +1,7 @@
 "use client";
 
-import {
-  type ComponentProps,
-  createContext,
-  type MouseEvent,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useRef,
-  useState,
-} from "react";
+import { type MouseEvent, type ReactNode, useCallback, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { stopViewAsAction } from "./view-as/actions";
 import { unwrap } from "@/src/lib/errors/action-result";
 import { Button } from "@astryxdesign/core/Button";
@@ -18,12 +10,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { TIMESTAMP_STYLES } from "@/components/ui/Timestamp";
 import { useTheme } from "@astryxdesign/core";
-import { ChevronLeft, ChevronRight, LogOut, ServerCog, Sun, Moon } from "lucide-react";
+import { ChevronRight, LogOut, ServerCog, Sun, Moon } from "lucide-react";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { useMediaQuery } from "@astryxdesign/core/hooks";
-import SettingsSideNav, { SETTINGS_PANEL_ID } from "./settings/SettingsSideNav";
-import { STAGED_SLOT_ID } from "./settings/sections";
+import SettingsSideNav from "./settings/SettingsSideNav";
 import { RailStagedBlock } from "./settings/StagedChanges";
+import { StagedSlot } from "./settings/staged-slot";
 import type { StagedView } from "@/src/lib/settings/staged-view";
 import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
 import { Icon } from "@astryxdesign/core/Icon";
@@ -83,25 +75,6 @@ type User = {
 
 /** DataTable's card-view edge, so the phone layout switches in one place. */
 const NARROW = "(max-width: 767px)";
-
-/** Too narrow for two rails and a page: the settings panel floats and opens only on a click. */
-const ONE_RAIL = "(max-width: 1099px)";
-
-const SettingsPanelOpen = createContext(false);
-
-/** SideNavItem overwrites the disclosure ARIA of an item without children, so its link sets it. */
-function SettingsRowLink(props: ComponentProps<typeof Link>) {
-  const isOpen = useContext(SettingsPanelOpen);
-  return (
-    <Link
-      {...props}
-      // The page itself is the panel's to mark; this row only holds it.
-      aria-current={props["aria-current"] ? "true" : undefined}
-      aria-expanded={isOpen}
-      aria-controls={isOpen ? SETTINGS_PANEL_ID : undefined}
-    />
-  );
-}
 
 function ThemeToggle() {
   // useTheme reports the resolved mode, so a click pins the opposite one and leaves "system".
@@ -209,7 +182,6 @@ export default function DashboardLayoutClient({
   const format = useFormatter();
   const pathname = usePathname();
   const isNarrow = useMediaQuery(NARROW);
-  const isOneRail = useMediaQuery(ONE_RAIL);
   // Keyed to the path it opened on, so any navigation closes it with no effect to keep in step.
   const [moreOpenOn, setMoreOpenOn] = useState<string | null>(null);
   const isMoreOpen = moreOpenOn === pathname;
@@ -223,40 +195,35 @@ export default function DashboardLayoutClient({
   const inSettings = pathname === "/settings" || pathname.startsWith("/settings/");
   const isFullBleed = inSettings || ["/access-lists", "/users", "/groups"].includes(pathname);
 
-  // A click holds for the page it was made on; any navigation goes back to the default.
-  const [settingsClick, setSettingsClick] = useState<{ path: string; open: boolean } | null>(null);
-  const settingsChoice = settingsClick?.path === pathname ? settingsClick.open : null;
-  const isSettingsOpen = settingsChoice ?? (inSettings && !isOneRail);
+  // Settings takes the rail over. A choice holds for the page it was made on; any navigation goes
+  // back to the default, so leaving Settings brings the main menu with it.
+  const [menuChoice, setMenuChoice] = useState<{ path: string; settings: boolean } | null>(null);
+  const isSettingsMenu = menuChoice?.path === pathname ? menuChoice.settings : inSettings;
+  // The menu a page arrives with is just there; only a swap slides in.
+  const [menuSeen, setMenuSeen] = useState({ settings: isSettingsMenu, swapped: false });
+  if (menuSeen.settings !== isSettingsMenu) {
+    setMenuSeen({ settings: isSettingsMenu, swapped: true });
+  }
+  const hasSwapped = menuSeen.swapped;
   const settingsRowRef = useRef<HTMLElement>(null);
-  const toggleSettings = (event: MouseEvent) => {
+  const settingsBackRef = useRef<HTMLElement>(null);
+  const swapMenu = (settings: boolean) => {
+    // Flushed so focus can move to the new menu: the control just clicked is gone with the old one.
+    flushSync(() => setMenuChoice({ path: pathname, settings }));
+    (settings ? settingsBackRef : settingsRowRef).current?.focus();
+  };
+  const openSettingsMenu = (event: MouseEvent) => {
     // A modified click still opens the settings overview in a tab of its own.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    setSettingsClick({ path: pathname, open: !isSettingsOpen });
+    swapMenu(true);
   };
-  const closeSettings = () => {
-    setSettingsClick({ path: pathname, open: false });
-    settingsRowRef.current?.focus();
-  };
+  const [stagedSlot, setStagedSlot] = useState<HTMLElement | null>(null);
 
-  // An element, as the settings panel passes: SideNavItem draws a component smaller.
+  // An element, as the Settings rail passes: SideNavItem draws a component smaller.
   const renderRailItem = ({ id, href, labelKey }: Destination) => {
     const RailIcon = DESTINATION_ICONS[id];
-    if (id === "settings") {
-      return (
-        <SideNavItem
-          key={href}
-          ref={settingsRowRef}
-          as={SettingsRowLink}
-          href={href}
-          onClick={toggleSettings}
-          label={t(labelKey)}
-          icon={<RailIcon className={ACCENTS[DESTINATION_HUES[id]].text} />}
-          isSelected={inSettings}
-          endContent={<Icon icon={isSettingsOpen ? ChevronLeft : ChevronRight} size="sm" />}
-        />
-      );
-    }
+    const isSettings = id === "settings";
     return (
       <SideNavItem
         key={href}
@@ -264,7 +231,10 @@ export default function DashboardLayoutClient({
         href={href}
         label={t(labelKey)}
         icon={<RailIcon className={ACCENTS[DESTINATION_HUES[id]].text} />}
-        isSelected={pathname === href}
+        isSelected={isSettings ? inSettings : pathname === href}
+        ref={isSettings ? settingsRowRef : undefined}
+        onClick={isSettings ? openSettingsMenu : undefined}
+        endContent={isSettings ? <Icon icon={ChevronRight} size="sm" /> : undefined}
       />
     );
   };
@@ -398,6 +368,44 @@ export default function DashboardLayoutClient({
     />
   ) : undefined;
 
+  // On both menus, so it holds still while the list under it swaps.
+  const railHeader = (
+    <VStack gap={2}>
+      <SideNavHeading
+        heading={appName}
+        headingHref="/"
+        subheading={appVersionLabel(appName, tCommon("versionNumber", { version: APP_VERSION }))}
+        icon={
+          // Inherits NavIcon's dark ink; Text would paint white on the light accent.
+          <NavIcon icon={<Icon icon={ServerCog} />} />
+        }
+      />
+      {/* No shortcut to advertise on a phone, where the tab bar navigates. */}
+      <div className="cpm-desktop-only">
+        <VStack gap={2}>
+          {/* Not a banner, so there is nothing to dismiss; not in the heading, which is one
+              link home, and whose xsm version link is under axe's 24px target size. */}
+          {updateAvailable && (
+            <Button label={t("updateBadge")} size="sm" width="100%" href="/settings" as={Link} />
+          )}
+          <PaletteSearchButton />
+        </VStack>
+      </div>
+    </VStack>
+  );
+  const userFooter = <UserFooter user={user} avatar={avatar} />;
+  // Outside Settings too: some settings live on pages of their own, which apply them.
+  const footer =
+    inSettings || staged ? (
+      <VStack gap={2}>
+        {/* A settings page fills the slot itself, from the change set it just loaded. */}
+        {inSettings ? <div ref={setStagedSlot} /> : staged && <RailStagedBlock staged={staged} />}
+        {userFooter}
+      </VStack>
+    ) : (
+      userFooter
+    );
+
   return (
     <GlobalCommandPaletteProvider capabilities={capabilities}>
       <AppShell
@@ -405,90 +413,40 @@ export default function DashboardLayoutClient({
         contentPadding={isFullBleed ? 0 : 6}
         mobileNav={false}
         sideNav={
-          <SettingsPanelOpen value={isSettingsOpen}>
-            <HStack
-              height="100%"
-              onKeyDown={(event) => {
-                // Only while it floats over the page; beside it, Escape has nothing to uncover.
-                if (event.key === "Escape" && isSettingsOpen && isOneRail) closeSettings();
-              }}
+          isSettingsMenu ? (
+            <SettingsSideNav
+              header={railHeader}
+              hasEntered={hasSwapped}
+              backRef={settingsBackRef}
+              onBack={() => swapMenu(false)}
+              footer={footer}
+              stagedKeys={staged?.changes.map((change) => change.key) ?? []}
+            />
+          ) : (
+            <SideNav
+              header={railHeader}
+              data-enter={hasSwapped || undefined}
+              footer={footer}
+              data-testid="main-rail"
             >
-              <SideNav
-                data-testid="main-rail"
-                header={
-                  <SideNavHeading
-                    heading={appName}
-                    headingHref="/"
-                    subheading={appVersionLabel(
-                      appName,
-                      tCommon("versionNumber", { version: APP_VERSION }),
-                    )}
-                    icon={
-                      // Inherits NavIcon's dark ink; Text would paint white on the light accent.
-                      <NavIcon icon={<Icon icon={ServerCog} />} />
-                    }
-                  />
-                }
-                footer={
-                  // Outside Settings too: some settings live on pages of their own, which apply them.
-                  staged || inSettings ? (
-                    <VStack gap={2}>
-                      {/* A settings page fills the slot itself, from the change set it just loaded. */}
-                      {inSettings ? (
-                        <div id={STAGED_SLOT_ID} />
-                      ) : (
-                        staged && <RailStagedBlock staged={staged} />
-                      )}
-                      <UserFooter user={user} avatar={avatar} />
-                    </VStack>
-                  ) : (
-                    <UserFooter user={user} avatar={avatar} />
-                  )
-                }
-              >
-                {/* No shortcut to advertise on a phone, where the tab bar navigates. */}
-                <div className="cpm-desktop-only">
-                  <VStack padding={2} gap={2}>
-                    {/* Not a banner, so there is nothing to dismiss; not in the heading, which is one
-                    link home, and whose xsm version link is under axe's 24px target size. */}
-                    {updateAvailable && (
-                      <Button
-                        label={t("updateBadge")}
-                        size="sm"
-                        width="100%"
-                        href="/settings"
-                        as={Link}
-                      />
-                    )}
-                    <PaletteSearchButton />
-                  </VStack>
-                </div>
-                {/* Laid out like the settings panel; an empty group is skipped. */}
-                <SideNavSection title={t("more.navigation")} isHeaderHidden>
-                  {railItems.filter((d) => !d.railGroup).map(renderRailItem)}
-                </SideNavSection>
-                {RAIL_GROUPS.map((group) => {
-                  const items = railItems.filter((d) => d.railGroup === group);
-                  if (items.length === 0) return null;
-                  return (
-                    <SideNavSection key={group} title={t(RAIL_GROUP_LABELS[group])}>
-                      {items.map(renderRailItem)}
-                    </SideNavSection>
-                  );
-                })}
-              </SideNav>
-              {isSettingsOpen && (
-                <SettingsSideNav
-                  isAutoOpen={settingsChoice === null}
-                  onClose={closeSettings}
-                  stagedKeys={staged?.changes.map((change) => change.key) ?? []}
-                />
-              )}
-            </HStack>
-          </SettingsPanelOpen>
+              {/* Laid out like the Settings rail; an empty group is skipped. */}
+              <SideNavSection title={t("more.navigation")} isHeaderHidden>
+                {railItems.filter((d) => !d.railGroup).map(renderRailItem)}
+              </SideNavSection>
+              {RAIL_GROUPS.map((group) => {
+                const items = railItems.filter((d) => d.railGroup === group);
+                if (items.length === 0) return null;
+                return (
+                  <SideNavSection key={group} title={t(RAIL_GROUP_LABELS[group])}>
+                    {items.map(renderRailItem)}
+                  </SideNavSection>
+                );
+              })}
+            </SideNav>
+          )
         }
       >
-        {content}
+        <StagedSlot value={stagedSlot}>{content}</StagedSlot>
       </AppShell>
       {mobileChrome}
     </GlobalCommandPaletteProvider>

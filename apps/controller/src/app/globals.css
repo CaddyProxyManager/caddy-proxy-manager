@@ -95,9 +95,7 @@
   /* The rail's footer (account, and in Settings the revision and staged controls) a step darker
      than the rail, so it reads as apart from the list scrolling above it. SideNav gives it no
      class: it is the nav's last child whenever a footer is passed. */
-  .astryx-app-shell-sidenav
-    .astryx-side-nav:not(.cpm-settings-panel)
-    > :last-child:not(:first-child) {
+  .astryx-app-shell-sidenav .astryx-side-nav > :last-child:not(:first-child) {
     /* Each mode its own blend: as strong a step on the light rail would turn it grey. */
     background-color: light-dark(
       color-mix(in srgb, #e0e0e0 94%, black),
@@ -108,31 +106,16 @@
     padding-top: var(--spacing-2);
   }
 
-  /* The settings panel beside the rail: no footer, and narrower so both leave the page its room. */
-  .cpm-settings-panel {
-    flex-shrink: 0;
-    width: 240px;
-    border-inline-start: 1px solid var(--color-border);
-  }
-
-  /* Matches ONE_RAIL in DashboardLayoutClient: over the page, not squeezing it. */
-  @media (max-width: 1099px) {
-    .astryx-app-shell-sidenav:has(.cpm-settings-panel) {
-      position: relative;
-      z-index: 30;
-      overflow: visible;
+  /* Swapping between the main and the Settings menu slides the new list in under the header, from
+     the side it lies on. The list is the nav's second child: SideNav gives it no class either. */
+  @media (prefers-reduced-motion: no-preference) {
+    .astryx-side-nav[data-enter] > :nth-child(2),
+    .astryx-side-nav[data-enter] .cpm-rail-back {
+      animation: cpm-rail-enter var(--duration-medium-min) var(--ease-entrance);
     }
 
-    .cpm-settings-panel {
-      position: absolute;
-      inset-block: 0;
-      inset-inline-start: 100%;
-      box-shadow: var(--shadow-high);
-    }
-
-    /* The server cannot measure, so it always sends the default panel; this hides it unpainted. */
-    .cpm-settings-panel[data-auto] {
-      display: none;
+    .astryx-side-nav[data-enter][data-testid="main-rail"] {
+      --cpm-rail-from: -30%;
     }
   }
 
@@ -422,5 +405,12 @@
     -webkit-text-security: disc;
     /* biome-ignore lint/correctness/noUnknownProperty: for engines that ship it unprefixed. */
     text-security: disc;
+  }
+}
+
+@keyframes cpm-rail-enter {
+  from {
+    opacity: 0;
+    transform: translateX(var(--cpm-rail-from, 30%));
   }
 }

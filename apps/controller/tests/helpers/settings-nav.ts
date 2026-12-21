@@ -8,7 +8,7 @@ import { waitForHydration } from './hydration';
 // By test id: at mobile width the app shell adds a second navigation landmark, so
 // '[role="navigation"]' would find the menu bar instead of the rail.
 export const SETTINGS_SIDEBAR = '[data-testid="settings-rail"]';
-/** The dashboard's own rail, which stays beside the settings one. */
+/** The dashboard's own rail, which the settings one replaces. */
 export const MAIN_RAIL = '[data-testid="main-rail"]';
 
 /**
