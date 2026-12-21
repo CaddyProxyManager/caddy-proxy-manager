@@ -31,7 +31,7 @@ RUN case "$TARGETARCH" in \
 # ── Runtime ──────────────────────────────────────────────────────────────────
 # Alpine, not docker:cli, so the Docker tools are pinned here rather than by that image's tag. The
 # binary's Bun is musl-linked and still loads libgcc and libstdc++.
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS runner
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS runner
 
 # buildx because the legacy builder cannot build docker/caddy/Dockerfile. Pinned to majors, not
 # exact builds, since the repository drops old ones. Bump the majors by hand.
