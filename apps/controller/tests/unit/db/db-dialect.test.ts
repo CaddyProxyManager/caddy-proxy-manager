@@ -4,8 +4,15 @@
  * authority early.
  */
 import { describe, expect, it } from 'bun:test';
-import { resolve } from 'node:path';
-import { databaseDialect, driverOptions, resolveDatabaseTarget } from '../../../src/lib/db/dialect';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import {
+  databaseDialect,
+  driverOptions,
+  movedMarkerPath,
+  resolveDatabaseTarget,
+} from '../../../src/lib/db/dialect';
 
 /** Only what the test sets: the real environment must not decide what these assert. */
 function env(values: Record<string, string | undefined>) {
@@ -169,6 +176,28 @@ describe('resolveDatabaseTarget', () => {
         resolveDatabaseTarget(env({ NODE_ENV: 'production', DATABASE_URL: 'postgres://db/cpm' }))
           .kind,
       ).toBe('url');
+    });
+  });
+
+  describe('a SQLite file cpm4-upgrade has moved', () => {
+    it('gives way to the POSTGRES_* fields, in production alone', () => {
+      const dir = mkdtempSync(join(tmpdir(), 'cpm-moved-'));
+      try {
+        const file = join(dir, 'cpm.db');
+        const moved = { DATABASE_URL: file, POSTGRES_PASSWORD: 'pw' };
+        const production = env({ ...moved, NODE_ENV: 'production' });
+        expect(() => resolveDatabaseTarget(production)).toThrow(/cpm4-upgrade/);
+
+        writeFileSync(movedMarkerPath(file), '');
+        expect(resolveDatabaseTarget(production)).toMatchObject({ kind: 'fields', password: 'pw' });
+        expect(databaseDialect(production)).toBe('postgres');
+
+        const development = env({ ...moved, NODE_ENV: 'development' });
+        expect(resolveDatabaseTarget(development).kind).toBe('sqlite');
+        expect(databaseDialect(development)).toBe('sqlite');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
     });
   });
 

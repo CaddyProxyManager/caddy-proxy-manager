@@ -41,10 +41,10 @@ done
 # third-party ones are pinned already, and our version would name missing tags. Caddy's is the
 # default inside `${CADDY_IMAGE:-...}`, so an own build can replace it.
 sed -i -E \
-  "s#(image: (\\\$\\{CADDY_IMAGE:-)?ghcr\.io/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*/(web|caddy|agent|postgres-upgrade)):latest#\\1:${version}#" \
+  "s#(image: (\\\$\\{CADDY_IMAGE:-)?ghcr\.io/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*/(web|caddy|agent|cpm4-upgrade)):latest#\\1:${version}#" \
   "$staging/docker-compose.yml"
 
-for service in web caddy agent postgres-upgrade; do
+for service in web caddy agent cpm4-upgrade; do
   if ! grep -qE "image: (\\\$\\{CADDY_IMAGE:-)?ghcr\.io/.*/${service}:${version}\\}?\$" "$staging/docker-compose.yml"; then
     echo "::error::${name}: docker-compose.yml does not pin ${service} to ${version}"
     grep -n 'image:' "$staging/docker-compose.yml"
@@ -53,8 +53,8 @@ for service in web caddy agent postgres-upgrade; do
 done
 
 # Nor too far. Compared, not listed, so a Dependabot bump cannot break the release.
-if ! diff <(grep -E '^[[:space:]]*image:' "$base" | grep -vE '/(web|caddy|agent|postgres-upgrade):') \
-          <(grep -E '^[[:space:]]*image:' "$staging/docker-compose.yml" | grep -vE '/(web|caddy|agent|postgres-upgrade):'); then
+if ! diff <(grep -E '^[[:space:]]*image:' "$base" | grep -vE '/(web|caddy|agent|cpm4-upgrade):') \
+          <(grep -E '^[[:space:]]*image:' "$staging/docker-compose.yml" | grep -vE '/(web|caddy|agent|cpm4-upgrade):'); then
   echo "::error::${name}: docker-compose.yml changed a third-party image reference"
   exit 1
 fi

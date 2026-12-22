@@ -1,18 +1,21 @@
 /**
  * Copies an install's SQLite database into an empty PostgreSQL one, row for row: ids, secrets
  * (sealed under the same SESSION_SECRET) and the audit hash chain verbatim. Not the legacy
- * importer: this source is a current database, so nothing is re-keyed, nulled or dropped.
+ * importer: this source is a 3.x database, so nothing is re-keyed, nulled or dropped.
  *
  * Independent of the app's own connection, which follows DATABASE_URL: the source and the target
  * are both named by the caller, and nothing here opens a database on import.
  */
 import { Database } from "bun:sqlite";
-import { readFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SQL } from "bun";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
+import { drizzle as drizzleSqlite } from "drizzle-orm/bun-sqlite";
+import { migrate as migrateSqlite } from "drizzle-orm/bun-sqlite/migrator";
 import * as pgSchema from "../db/schema.pg";
 import { type Described, describeTables, inFkOrder } from "./tables";
 
@@ -65,6 +68,8 @@ type CopyOptions = {
 
 type Db = ReturnType<typeof drizzle<typeof pgSchema>>;
 
+type OpenSource = { database: Database; close: () => void };
+
 function journalLength(folder: string): number {
   const journal = JSON.parse(readFileSync(join(folder, "meta", "_journal.json"), "utf8")) as {
     entries: unknown[];
@@ -72,8 +77,57 @@ function journalLength(folder: string): number {
   return journal.entries.length;
 }
 
-/** Only a database this version has finished migrating has every column the target expects. */
-function assertSourceCurrent(source: Database, migrationsFolder: string): void {
+/**
+ * Migrates a private copy, since this version will not start on SQLite in production to do it.
+ * The original stays readable by the release that wrote it.
+ */
+function openMigratedCopy(source: Database, migrationsFolder: string): OpenSource {
+  const directory = mkdtempSync(join(tmpdir(), "cpm-copy-"));
+  const path = join(directory, "source.db");
+  const remove = () => rmSync(directory, { recursive: true, force: true });
+  let copy: Database | undefined;
+  try {
+    // A consistent snapshot, WAL included.
+    source.query("VACUUM INTO ?").run(path);
+    chmodSync(path, 0o600);
+    copy = new Database(path);
+    // As the server opens it, which is what the migrations were written against.
+    copy.run("PRAGMA foreign_keys = ON");
+    migrateSqlite(drizzleSqlite(copy), { migrationsFolder: join(migrationsFolder, "sqlite") });
+  } catch (error) {
+    copy?.close(true);
+    remove();
+    throw error;
+  }
+  const database = copy;
+  return {
+    database,
+    close: () => {
+      database.close(true);
+      remove();
+    },
+  };
+}
+
+/** The source with every column the target expects. */
+function openSource(path: string, migrationsFolder: string, log: (line: string) => void) {
+  const source = new Database(path, { readonly: true });
+  try {
+    if (sourceIsCurrent(source, migrationsFolder)) {
+      return { database: source, close: () => source.close(true) };
+    }
+    log("Bringing a copy of the SQLite database up to this version");
+    const migrated = openMigratedCopy(source, migrationsFolder);
+    source.close(true);
+    return migrated;
+  } catch (error) {
+    source.close(true);
+    throw error;
+  }
+}
+
+/** False when it needs migrating; refuses one this version cannot migrate. */
+function sourceIsCurrent(source: Database, migrationsFolder: string): boolean {
   const expected = journalLength(join(migrationsFolder, "sqlite"));
   let applied = 0;
   try {
@@ -84,15 +138,17 @@ function assertSourceCurrent(source: Database, migrationsFolder: string): void {
   } catch {
     throw new CopyRefusedError(
       "The source has no migration history: it is not a Caddy Proxy Manager 3.x SQLite database. " +
-        "A database from before 3.0 is migrated by the setup screen instead.",
+        "A database from before 3.0 is migrated by the setup screen instead: remove DATABASE_URL, " +
+        "and it offers to.",
     );
   }
-  if (applied !== expected) {
+  if (applied === 0 || applied > expected) {
     throw new CopyRefusedError(
-      `The SQLite database is at migration ${applied} of ${expected}. Start this version on it ` +
-        "once, so it is brought up to date, then stop the server and copy again.",
+      `The SQLite database is at migration ${applied}, and this version knows ${expected}. ` +
+        "Copy it with the release that last ran on it, or a newer one.",
     );
   }
+  return applied === expected;
 }
 
 async function targetMigrated(db: Db): Promise<boolean> {
@@ -139,11 +195,10 @@ function convert(row: Record<string, unknown>, table: Described): Record<string,
 export async function copySqliteToPostgres(options: CopyOptions): Promise<CopyReport> {
   const log = options.log ?? (() => {});
   const dryRun = options.dryRun ?? false;
-  const source = new Database(options.sqlitePath, { readonly: true });
-  const db = drizzle(options.target, { schema: pgSchema });
+  const { database: source, close } = openSource(options.sqlitePath, options.migrationsFolder, log);
 
   try {
-    assertSourceCurrent(source, options.migrationsFolder);
+    const db = drizzle(options.target, { schema: pgSchema });
     const tables = inFkOrder(describeTables());
     const unmigrated = !(await targetMigrated(db));
 
@@ -247,6 +302,6 @@ export async function copySqliteToPostgres(options: CopyOptions): Promise<CopyRe
       totalRows: results.reduce((sum, result) => sum + result.copied, 0),
     };
   } finally {
-    source.close(true);
+    close();
   }
 }

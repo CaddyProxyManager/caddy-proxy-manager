@@ -2,12 +2,14 @@
  * `bun scripts/sqlite-to-postgres.ts` in a checkout, `cpm-server --copy-to-postgres` in the image.
  * Console output, so English. Exit codes: 0 copied and verified, 1 refused or failed, 2 bad usage.
  */
+import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { SQL } from "bun";
 import yargs from "yargs";
 import {
   type DatabaseTarget,
   driverOptions,
+  movedMarkerPath,
   resolveDatabaseTarget,
   resolveSqlitePath,
 } from "../db/dialect";
@@ -68,6 +70,11 @@ export async function runCopyCli(
       type: "boolean",
       default: false,
       describe: "Copy into a database that already holds rows, skipping rows whose key is taken",
+    })
+    .option("mark-moved", {
+      type: "boolean",
+      default: false,
+      describe: "Then have the server use POSTGRES_* although DATABASE_URL still names the file",
     })
     .option("migrations", {
       type: "string",
@@ -131,6 +138,23 @@ export async function runCopyCli(
       for (const mismatch of report.mismatches) console.error(`[cpm] ${mismatch}`);
       console.error("[cpm] The copy finished, but the counts above do not all match.");
       return 1;
+    }
+    if (argv.markMoved) {
+      try {
+        writeFileSync(movedMarkerPath(sqlitePath), `${new Date().toISOString()}\n`);
+      } catch (error) {
+        console.error(
+          "[cpm] The copy is complete, but could not be marked as such. Remove DATABASE_URL " +
+            "from .env, and the server uses PostgreSQL:",
+          error,
+        );
+        return 1;
+      }
+      write(
+        `[cpm] Copied ${report.totalRows} rows, and every table's count matches. The server uses ` +
+          "PostgreSQL from now on; remove DATABASE_URL from .env when convenient.",
+      );
+      return 0;
     }
     write(
       `[cpm] Copied ${report.totalRows} rows, and every table's count matches. Point DATABASE_URL ` +

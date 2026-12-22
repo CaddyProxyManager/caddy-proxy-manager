@@ -110,14 +110,14 @@ jobs:
             context: .
             title: Caddy Proxy Manager Builder Agent
             description: Host-side agent that rebuilds the Caddy image and recreates its container on behalf of Caddy Proxy Manager.
-          - name: PostgreSQL Upgrade
-            service: postgres-upgrade
-            # Nearly all of it is postgres:19-alpine, which the stack pulls anyway.
-            max-mib: 470
-            dockerfile: docker/postgres-upgrade/Dockerfile
+          - name: CPM 4 Upgrade
+            service: cpm4-upgrade
+            # Mostly postgres:19-alpine, which the stack pulls anyway, and the compiled SQLite copier.
+            max-mib: 700
+            dockerfile: docker/cpm4-upgrade/Dockerfile
             context: .
-            title: Caddy Proxy Manager PostgreSQL Upgrade
-            description: Upgrades the bundled PostgreSQL 18 database to 19 in place, before PostgreSQL starts.
+            title: Caddy Proxy Manager 4 Upgrade
+            description: "Upgrades a 3.x install to 4.0 in place, before it starts: PostgreSQL 18 to 19, and SQLite to PostgreSQL."
 
     steps:
       - name: Checkout repository
@@ -263,7 +263,7 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           base="${NAMESPACE,,}"
           # The images build-and-push just published, not a rebuild that could differ from them.
-          for service in web caddy agent postgres-upgrade; do
+          for service in web caddy agent cpm4-upgrade; do
             docker pull --platform "linux/${ARCH}" "${base}/${service}:${version}"
           done
           bun scripts/airgap/package.ts --version "$version" --arch "$ARCH" --out dist/airgap --image-base "$base"

@@ -1,6 +1,5 @@
 #!/bin/sh
-# Upgrades the bundled database from PostgreSQL 18 to 19 with `pg_upgrade --link`, then exits so
-# `postgres` can start on it. Both majors keep their cluster in /var/lib/postgresql/<major>/docker
+# Upgrades the bundled database from PostgreSQL 18 to 19 with `pg_upgrade --link`. Both majors keep their cluster in /var/lib/postgresql/<major>/docker
 # on the one volume, which is what lets the upgrade run in place without copying the data.
 set -eu
 
@@ -13,8 +12,8 @@ OLD_BIN=/usr/libexec/postgresql$OLD_MAJOR
 NEW_BIN=/usr/local/bin
 WORK=/tmp/pg-upgrade
 
-log() { printf 'postgres-upgrade: %s\n' "$*"; }
-fail() { printf 'postgres-upgrade: %s\n' "$*" >&2; exit 1; }
+log() { printf 'cpm4-upgrade: %s\n' "$*"; }
+fail() { printf 'cpm4-upgrade: %s\n' "$*" >&2; exit 1; }
 
 if [ -f "$NEW/PG_VERSION" ]; then
     log "the database is already on PostgreSQL $NEW_MAJOR"
@@ -99,4 +98,4 @@ trap - EXIT
 
 log "upgraded to PostgreSQL $NEW_MAJOR"
 log "the old cluster stays in $OLD; once everything works, remove it with:"
-log "  docker compose run --rm --entrypoint rm postgres-upgrade -rf $ROOT/$OLD_MAJOR"
+log "  docker compose run --rm --entrypoint rm cpm4-upgrade -rf $ROOT/$OLD_MAJOR"

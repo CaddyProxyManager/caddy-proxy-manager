@@ -187,6 +187,18 @@ are, so nothing stops working. An install older than 3.6.1 is never told about a
 though, because it checks the old namespace. Moving to the deploy repository, as above, changes every image name at
 once.
 
+### To 4.0
+
+`docker compose up -d` runs `cpm4-upgrade` once before the database starts. It moves the bundled
+PostgreSQL from 18 to 19 in place, copies a [SQLite](../database/#moving-from-sqlite-to-postgresql)
+install into PostgreSQL, which 4.0 requires in production, and warns when your override still sets
+the socket proxy's `GRPC` or `SESSION` to `0`: 4.0 ignores both, so replace them with
+`SP_ALLOW_POST_BUILDKIT: ""`. Back up your volumes first, and check what it did afterwards:
+
+```bash
+docker compose logs cpm4-upgrade
+```
+
 ### From PostgreSQL 17
 
 The bundled database went from PostgreSQL 17 to 18 during the 3.0 release candidates. PostgreSQL

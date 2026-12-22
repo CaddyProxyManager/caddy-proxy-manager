@@ -1,0 +1,48 @@
+name: CPM 4 upgrade
+
+# A 3.x install goes through cpm4-upgrade the first time it starts on 4.0; this is the only place
+# that start is exercised before a release ships it.
+on:
+  push:
+    paths:
+      - docker/cpm4-upgrade/**
+      - apps/controller/drizzle/**
+      - apps/controller/scripts/cpm4-sqlite.ts
+      - apps/controller/src/lib/db/**
+      - apps/controller/src/lib/migration/sqlite-to-postgres*
+      - docker-compose.yml
+      - scripts/test-cpm4-upgrade.sh
+      - .github/workflows/cpm4-upgrade.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - docker/cpm4-upgrade/**
+      - apps/controller/drizzle/**
+      - apps/controller/scripts/cpm4-sqlite.ts
+      - apps/controller/src/lib/db/**
+      - apps/controller/src/lib/migration/sqlite-to-postgres*
+      - docker-compose.yml
+      - scripts/test-cpm4-upgrade.sh
+      - .github/workflows/cpm4-upgrade.yml
+  workflow_dispatch:
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # postgres-unclean: a killed server leaves a cluster pg_upgrade refuses until recovered.
+        scenario: [postgres, postgres-unclean, sqlite, sqlite-fresh]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Upgrade a 3.x install
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+        run: ./scripts/test-cpm4-upgrade.sh "$SCENARIO"

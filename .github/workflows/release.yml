@@ -117,7 +117,7 @@ jobs:
             echo "## Images"
             echo
             echo '```'
-            for service in web caddy agent postgres-upgrade; do
+            for service in web caddy agent cpm4-upgrade; do
               echo "${image_base}/${service}:${VERSION}"
             done
             echo '```'
@@ -162,7 +162,7 @@ jobs:
             echo "## Installing without internet access"
             echo
             echo "The image build attaches an air-gap bundle per architecture before this release is published:"
-            echo "\`-airgap-<web|caddy|agent|postgres-upgrade>.tar.gz\` hold our images, \`-airgap-deploy.tar.gz\` the"
+            echo "\`-airgap-<web|caddy|agent|cpm4-upgrade>.tar.gz\` hold our images, \`-airgap-deploy.tar.gz\` the"
             echo "deployment files and a load script, and the signed \`-airgap-manifest.txt\` their"
             echo "checksums and the third-party images to bring in by digest. See"
             echo "https://caddyproxy.com/start/offline/."

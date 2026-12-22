@@ -48,7 +48,7 @@ services:
       POSTGRES_SSL: ${POSTGRES_SSL:-}
 
       # Overrides the fields, for options only a URL can say; percent-encode its password.
-      # `file:/app/data/cpm.db` is SQLite. A pre-3.0 file is migrated in-app, not pointed at here.
+      # A SQLite file is refused, unless cpm4-upgrade has moved it. A pre-3.0 one is migrated in-app.
       DATABASE_URL: ${DATABASE_URL:-}
 
       # The real default, not `${VAR:-}`: Number("") is 0.
@@ -421,20 +421,30 @@ services:
       # Egress, for a controller on another host.
       - caddy-network
 
-  postgres-upgrade:
-    # Runs before every start of postgres and exits: pg_upgrade from an 18 cluster on the volume,
-    # or nothing. The old cluster stays in 18/docker until removed; the upgrade log says how.
-    container_name: caddy-proxy-manager-postgres-upgrade
-    image: ghcr.io/caddyproxymanager/postgres-upgrade:latest
+  cpm4-upgrade:
+    # Runs before every start of postgres and exits: what 4.0 needs changed on a 3.x install, or
+    # nothing. PostgreSQL 18 to 19, SQLite into PostgreSQL, and a warning about an override that
+    # 4.0 ignores. The old data stays until removed; the log says how.
+    container_name: caddy-proxy-manager-cpm4-upgrade
+    image: ghcr.io/caddyproxymanager/cpm4-upgrade:latest
     build:
       context: .
-      dockerfile: docker/postgres-upgrade/Dockerfile
+      dockerfile: docker/cpm4-upgrade/Dockerfile
     restart: "no"
     environment:
-      # The role it connects to the old cluster as; it must match postgres's.
+      # These must match postgres's: the role it connects to the old cluster as, and what it
+      # creates the database with when a SQLite install never had one.
+      POSTGRES_DB: ${POSTGRES_DB:-cpm}
       POSTGRES_USER: ${POSTGRES_USER:-cpm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ERROR - POSTGRES_PASSWORD is required}
+      # And web's: whether there is a SQLite database to move, and whether it is moved here.
+      POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+      DATABASE_URL: ${DATABASE_URL:-}
     volumes:
       - postgres-data:/var/lib/postgresql
+      - caddy-manager-data:/app/data
+      # For docker-compose.override.yml; the directory, for the reason the agent gives.
+      - .:/compose:ro
     network_mode: none
 
   # No profile, so the default stack has a database without setting a variable. Unpublished on
@@ -448,13 +458,13 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-cpm}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ERROR - POSTGRES_PASSWORD is required}
     # The parent directory, as 18+ expects (the cluster is in 19/docker). 19 refuses to start
-    # beside an 18 cluster, which postgres-upgrade moves first.
+    # beside an 18 cluster, which cpm4-upgrade moves first.
     volumes:
       - postgres-data:/var/lib/postgresql
     networks:
       - database
     depends_on:
-      postgres-upgrade:
+      cpm4-upgrade:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cpm} -d ${POSTGRES_DB:-cpm}"]

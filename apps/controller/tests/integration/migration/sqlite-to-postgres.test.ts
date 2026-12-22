@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it, setDefaultTimeout } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { SQL } from 'bun';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -133,7 +133,75 @@ describe.skipIf(!adminUrl)('copying SQLite into PostgreSQL', () => {
   });
 });
 
-describe('a source that is not current', () => {
+/** The migrations 3.9.0 shipped: what an install moved by cpm4-upgrade last ran. */
+function migrationsOf39(into: string): string {
+  const folder = join(into, 'sqlite-3.9');
+  cpSync(join(MIGRATIONS, 'sqlite'), folder, { recursive: true });
+  const file = join(folder, 'meta', '_journal.json');
+  const journal = JSON.parse(readFileSync(file, 'utf8')) as { entries: Array<{ tag: string }> };
+  const last = journal.entries.findIndex((entry) => entry.tag === '0040_oidc_roles_claim');
+  journal.entries = journal.entries.slice(0, last + 1);
+  writeFileSync(file, JSON.stringify(journal));
+  return folder;
+}
+
+describe.skipIf(!adminUrl)('a source 3.9 left behind', () => {
+  it('is migrated in a copy, and the original is not touched', async () => {
+    const work = mkdtempSync(join(tmpdir(), 'cpm-copy-39-'));
+    const path = join(work, 'cpm.db');
+    const source = new Database(path, { create: true });
+    migrate(drizzle(source), { migrationsFolder: migrationsOf39(work) });
+    source.run(
+      `INSERT INTO waf_exclusions (id, ruleId, path, createdAt, updatedAt)
+       VALUES (5, 942100, '/api/*', '${NOW}', '${NOW}')`,
+    );
+    source.close(true);
+    const before = readFileSync(path);
+
+    const name = `cpm_copy_${randomUUID().replaceAll('-', '').slice(0, 12)}`;
+    await admin.unsafe(`CREATE DATABASE ${name}`);
+    const url = new URL(adminUrl as string);
+    url.pathname = `/${name}`;
+    const client = new SQL({ url: url.toString(), max: 2 });
+    try {
+      const report = await copySqliteToPostgres({
+        sqlitePath: path,
+        target: client,
+        migrationsFolder: MIGRATIONS,
+      });
+      expect(report.mismatches).toEqual([]);
+      const [row] = await client.unsafe(`SELECT id, "ruleIds", paths FROM waf_exclusions`);
+      expect(row.id).toBe(5);
+      expect(JSON.parse(row.ruleIds)).toEqual([942100]);
+      expect(JSON.parse(row.paths)).toEqual([{ type: 'prefix', value: '/api/' }]);
+      expect(readFileSync(path).equals(before)).toBe(true);
+    } finally {
+      await client.close();
+      await admin.unsafe(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('a source this version cannot read', () => {
+  it('is refused when a newer release wrote it', async () => {
+    const newer = join(mkdtempSync(join(tmpdir(), 'cpm-copy-newer-')), 'new.db');
+    const source = new Database(newer, { create: true });
+    migrate(drizzle(source), { migrationsFolder: join(MIGRATIONS, 'sqlite') });
+    source.run(
+      `INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('later', 9999999999999)`,
+    );
+    source.close(true);
+    await expect(
+      copySqliteToPostgres({
+        sqlitePath: newer,
+        target: {} as SQL,
+        migrationsFolder: MIGRATIONS,
+        dryRun: true,
+      }),
+    ).rejects.toBeInstanceOf(CopyRefusedError);
+  });
+
   it('is refused before anything is read from the target', async () => {
     const stale = join(mkdtempSync(join(tmpdir(), 'cpm-copy-stale-')), 'old.db');
     const source = new Database(stale, { create: true });

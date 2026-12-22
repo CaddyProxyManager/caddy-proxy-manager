@@ -19,7 +19,7 @@ type ContainerInfo = {
 };
 
 /** Run once before what depends on them, then exit. */
-const ONE_SHOT = new Set(['postgres-upgrade']);
+const ONE_SHOT = new Set(['cpm4-upgrade']);
 
 function getContainers(): ContainerInfo[] {
   const output = execFileSync('docker', [...COMPOSE_ARGS, 'ps', '--format', 'json', '-a'], {

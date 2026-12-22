@@ -11,7 +11,7 @@ import ThirdPartyImages from "../../../components/ThirdPartyImages.astro";
 A host with no route to the internet runs the same stack as any other. Two things differ: the
 images arrive some other way, and the controller is told not to reach out on its own.
 
-Each release carries CPM's own images (web, caddy, agent and postgres-upgrade) as files. The other
+Each release carries CPM's own images (web, caddy, agent and cpm4-upgrade) as files. The other
 images the stack runs (the database, the Docker socket proxy, ClickHouse and CrowdSec) belong to
 other projects, and you fetch them through whatever channel your site approves. They are pinned by
 digest, so whichever way they come in, they can be checked against the release.
@@ -23,7 +23,7 @@ Every [release](https://source.caddyproxy.com/releases/latest) has, per architec
 
 | File | What it holds |
 | --- | --- |
-| `-airgap-web.tar.gz`, `-airgap-caddy.tar.gz`, `-airgap-agent.tar.gz`, `-airgap-postgres-upgrade.tar.gz` | `docker save` of each of CPM's images |
+| `-airgap-web.tar.gz`, `-airgap-caddy.tar.gz`, `-airgap-agent.tar.gz`, `-airgap-cpm4-upgrade.tar.gz` | `docker save` of each of CPM's images |
 | `-airgap-deploy.tar.gz` | The release's deployment files, plus `airgap-load.sh` |
 | `-airgap-manifest.txt` | The checksum of every file above, and the third-party images by digest |
 | `-airgap-manifest.txt.sigstore.json` | The manifest's signature |

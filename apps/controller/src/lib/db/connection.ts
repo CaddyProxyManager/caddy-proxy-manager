@@ -133,7 +133,7 @@ function assertNotLegacySqlite(database: Database): void {
   if (!ours) {
     throw new Error(
       "DATABASE_URL points at a SQLite database from before 3.0, which this version cannot run " +
-        "on directly. Point DATABASE_URL at a new file (file:/app/data/cpm.db) or at PostgreSQL " +
+        "on directly. Point DATABASE_URL at a new file (file:./data/cpm.db) or at PostgreSQL " +
         "and start the app: it finds the old database and offers to migrate it.",
     );
   }

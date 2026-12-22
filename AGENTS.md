@@ -236,6 +236,14 @@ Keep in mind when touching it:
 archive's `package` call, or the deploy repository never receives it. Its users keep their changes
 in `docker-compose.override.yml`, so a release must keep working with one merged over it.
 
+### Upgrading a 3.x install
+
+`cpm4-upgrade` (`docker/cpm4-upgrade`) runs ahead of every start of `postgres` and holds everything
+4.0 needs changed on a 3.x install, one script per change in `steps/`. A change that would break
+such an install gets a step there, a scenario in `scripts/test-cpm4-upgrade.sh` and a row in the
+README's "Upgrading to 4.0". A step decides for itself whether it still has work, and only one that
+would leave `postgres` unable to start may fail the run.
+
 ### Adding a DNS provider
 
 Only on request - each module grows the Caddy image. It must build against libdns v1 (Caddy

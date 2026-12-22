@@ -3,6 +3,7 @@
  * without the driver. POSTGRES_* exist because Compose interpolates an unencoded password into a
  * URL, where `/`, `@`, `#` or `?` break it; DATABASE_URL still wins, as it carries more options.
  */
+import { existsSync } from "node:fs";
 import { isAbsolute, resolve as resolvePath } from "node:path";
 
 export type DatabaseDialect = "postgres" | "sqlite";
@@ -94,10 +95,36 @@ export function resolveSqlitePath(rawUrl: string, cwd: string = process.cwd()): 
   return stripLeadingSlashBeforeDriveLetter(decodeURIComponent(parsed.pathname));
 }
 
+/** Written beside a SQLite file once cpm4-upgrade has copied it into PostgreSQL. */
+export function movedMarkerPath(sqlitePath: string): string {
+  return `${sqlitePath}.moved-to-postgres`;
+}
+
 /** Undefined for blank too, which .env files produce easily. */
 function read(env: Record<string, string | undefined>, name: string): string | undefined {
   const value = env[name]?.trim();
   return value ? value : undefined;
+}
+
+/**
+ * DATABASE_URL, unless it still names a SQLite file cpm4-upgrade has moved: the POSTGRES_* fields
+ * name where it went, so an upgrade needs no edit of .env.
+ */
+function databaseUrl(env: Record<string, string | undefined>): string | undefined {
+  const url = read(env, "DATABASE_URL");
+  if (!url || env.NODE_ENV !== "production" || !namesSqlite(url)) return url;
+  try {
+    const path = resolveSqlitePath(url);
+    return path !== ":memory:" && existsSync(movedMarkerPath(path)) ? undefined : url;
+  } catch {
+    return url;
+  }
+}
+
+/** A bare path is what a pre-3.0 .env carries when it names the file directly. */
+function namesSqlite(url: string): boolean {
+  const scheme = schemeOf(url);
+  return MEMORY.has(url) || scheme === null || SQLITE_SCHEMES.has(scheme);
 }
 
 function targetFromUrl(url: string): DatabaseTarget {
@@ -106,8 +133,7 @@ function targetFromUrl(url: string): DatabaseTarget {
     return { kind: "url", url };
   }
 
-  // A bare path is what a pre-3.0 .env carries when it names the file directly.
-  if (MEMORY.has(url) || scheme === null || SQLITE_SCHEMES.has(scheme)) {
+  if (scheme === null || namesSqlite(url)) {
     return { kind: "sqlite", path: resolveSqlitePath(url) };
   }
 
@@ -126,10 +152,8 @@ function targetFromUrl(url: string): DatabaseTarget {
 export function databaseDialect(
   env: Record<string, string | undefined> = process.env,
 ): DatabaseDialect {
-  const url = read(env, "DATABASE_URL");
-  if (!url) return "postgres";
-  const scheme = schemeOf(url);
-  return MEMORY.has(url) || scheme === null || SQLITE_SCHEMES.has(scheme) ? "sqlite" : "postgres";
+  const url = databaseUrl(env);
+  return url && namesSqlite(url) ? "sqlite" : "postgres";
 }
 
 /** Refuses a bad port rather than defaulting past it. */
@@ -154,12 +178,15 @@ function tlsFrom(raw: string | undefined): boolean {
 export function resolveDatabaseTarget(
   env: Record<string, string | undefined> = process.env,
 ): DatabaseTarget {
-  const url = read(env, "DATABASE_URL");
+  const url = databaseUrl(env);
   if (url) {
     const target = targetFromUrl(url);
     if (target.kind === "sqlite" && env.NODE_ENV === "production") {
       throw new Error(
-        "SQLite is not supported in production. Configure DATABASE_URL with a PostgreSQL connection string.",
+        "SQLite is not supported in production. An existing database is moved to the bundled " +
+          "PostgreSQL by cpm4-upgrade; if it is still here, `docker compose logs cpm4-upgrade` " +
+          "says why. For a server of your own, copy it with `cpm-server --copy-to-postgres`, " +
+          "then remove DATABASE_URL.",
       );
     }
     return target;

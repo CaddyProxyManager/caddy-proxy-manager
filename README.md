@@ -9,7 +9,7 @@ Web interface for managing [Caddy Server](https://caddyserver.com/) reverse prox
 
 > **3.0 changes how this is configured.** Most settings now live in the database and are entered
 > through a first-run setup flow in the browser, not in `.env`. PostgreSQL is the default database
-> (SQLite remains available), and an existing pre-3.0 installation is migrated in-app rather than by
+> (4.0 refuses SQLite in production), and an existing pre-3.0 installation is migrated in-app rather than by
 > hand. See [First run](#first-run)
 > and [The database](#the-database). It is a large change and the 3.0 line is still in beta, so
 > take a backup before upgrading.
@@ -154,6 +154,25 @@ A host's **WebSocket support** switch used to matter only with the WAF on. Off n
 with 403 on every host. Hosts keep the value they had, which is on unless someone turned it off.
 
 ---
+
+### Upgrading to 4.0
+
+Upgrade as usual. The first `docker compose up -d` on the new release runs `cpm4-upgrade`, a
+one-shot container that applies what 4.0 needs changed before `postgres` starts, and exits. Every
+later start it finds nothing to do. Back up your volumes first, then see what it did with:
+
+```bash
+docker compose logs cpm4-upgrade
+```
+
+| Change in 4.0 | What `cpm4-upgrade` does |
+| --- | --- |
+| The bundled PostgreSQL moves from 18 to 19 | Upgrades the database in place. See [Upgrading from PostgreSQL 18](#upgrading-from-postgresql-18) |
+| SQLite is refused in production | Copies the database `DATABASE_URL` names into the bundled PostgreSQL. See [Moving from SQLite to PostgreSQL](#moving-from-sqlite-to-postgresql) |
+| The socket proxy no longer reads `GRPC` and `SESSION` | Warns if `docker-compose.override.yml` still sets either to `0`; the edit is yours to make. See [the next section](#upgrading-to-the-go-socket-proxy) |
+
+The `nodb` deploy channels leave it out, along with `postgres`. If you ran a 4.0 release candidate,
+its predecessor `postgres-upgrade` is left over: `docker compose up -d --remove-orphans` removes it.
 
 ### Upgrading to the Go socket proxy
 
@@ -520,7 +539,7 @@ it win even then.
 | `POSTGRES_USER` / `POSTGRES_DB` | Role and database the bundled `postgres` service creates, and what the app connects as | `cpm` / `cpm` | No |
 | `POSTGRES_HOST` / `POSTGRES_PORT` | Where the app looks for PostgreSQL. Set these to use a server other than the bundled one | `postgres` / `5432` | No |
 | `POSTGRES_SSL` | Whether the app connects with TLS. On/off only - anything finer wants `DATABASE_URL` | `false` | No |
-| `DATABASE_URL` | A full connection string, which overrides every `POSTGRES_*` above. Only needed for what the fields cannot express, or to use SQLite (`file:/app/data/cpm.db`). A password in it must be percent-encoded. See [The database](#the-database) | Unset | No |
+| `DATABASE_URL` | A full connection string, which overrides every `POSTGRES_*` above. Only needed for what the fields cannot express, or to use SQLite outside production (`file:./data/cpm.db`). A password in it must be percent-encoded. See [The database](#the-database) | Unset | No |
 | `DATABASE_POOL_MAX` | Connections the pool may open - it sizes what reads the database, so it cannot be read from it. Requests beyond it queue. Keep the server's own `max_connections` above the total across every instance | `10` | No |
 | `NODE_ENV` | Read at module load, before any query. `production` enforces the password policy | `production` in the image | No |
 | `HOST` / `PORT` | The socket binds before anything can be read. `::` is dual-stack and accepts IPv4 too; `0.0.0.0` binds IPv4 only | `::` / `3000` | No |
@@ -696,23 +715,22 @@ depend on `RETURNING`.
 
 ### SQLite
 
-Point `DATABASE_URL` at a file and the app uses SQLite instead, with no database server at all:
+For development, tests and demos only: since 4.0 the app refuses SQLite with `NODE_ENV=production`,
+which the images set. Outside it, point `DATABASE_URL` at a file and there is no database server at
+all:
 
 ```bash
-DATABASE_URL=file:/app/data/cpm.db
+DATABASE_URL=file:./data/cpm.db
 ```
 
-`/app/data` is the controller's own volume, so the file persists with everything else. A bare path
-and `sqlite:` work too. The file is created and migrated on boot, so a demo that should reset only
+A bare path and `sqlite:` work too. The file is created and migrated on boot, so a demo that should reset only
 has to delete it (with its `-wal` and `-shm` siblings) before starting.
 
-It is meant for legacy installs and demos, and an instance on it that is not in demo mode says so:
+An instance on it that is not in demo mode says so:
 on every setup step, and in a banner across the dashboard that can be dismissed for a week at a
 time. PostgreSQL stays the default because it is
 what the bundled stack runs and what a busy instance wants: SQLite serializes writes, and the file
 has to be backed up while nothing is writing to it (or with `sqlite3 cpm.db ".backup copy.db"`).
-The bundled `docker-compose.yml` still requires `POSTGRES_PASSWORD` and starts the `postgres`
-service; with `DATABASE_URL` set to a file the app never connects to it.
 
 For a demo, `bun run demo` does all of it with no containers: `DEMO_MODE` on, a SQLite file under
 `apps/controller/data/demo/`, seeded with sample hosts and people on first start, signed in as
@@ -729,7 +747,15 @@ A pre-3.0 database is not opened in place, even though it is also SQLite - see
 
 ### Moving from SQLite to PostgreSQL
 
-`cpm-server --copy-to-postgres` copies a current SQLite install into an empty PostgreSQL database:
+A 3.x install on SQLite is moved by [`cpm4-upgrade`](#upgrading-to-40) on the first start of 4.0:
+into the bundled PostgreSQL, with no change to `.env`. It leaves the SQLite file where it is and
+writes `<file>.moved-to-postgres` beside it, which tells the server to use the `POSTGRES_*` values
+although `DATABASE_URL` still names the file. Once you have signed in, remove `DATABASE_URL` and
+keep or delete the file. A database it cannot move is left alone, the log says why, and the server
+refuses to start until it is moved.
+
+Move it yourself when PostgreSQL is a server of your own, or the file is not on the controller's
+volume. `cpm-server --copy-to-postgres` copies a 3.x or current SQLite install into an empty PostgreSQL database:
 every row with its id, secrets still sealed under the same `SESSION_SECRET`, the audit hash chain
 verbatim, and each sequence moved past the copied ids. It runs in one transaction, then counts every
 table on both sides and exits 1 if any differ.
@@ -743,31 +769,26 @@ docker compose run --rm --entrypoint /app/cpm-server web --copy-to-postgres
 ```
 
 The source defaults to `DATABASE_URL` and the target to the `POSTGRES_*` values; `--from` and `--to`
-name them instead. `--dry-run` writes nothing. A source this version has not finished migrating is
-refused (start the new release on it once first), and so is a target that already holds rows,
+name them instead. `--dry-run` writes nothing. A source from an older 3.x is brought up to date in
+a temporary copy, never in place. A target that already holds rows is refused,
 unless `--allow-non-empty` skips the rows whose key is taken. In a checkout it is
 `bun scripts/sqlite-to-postgres.ts` in `apps/controller`.
 
 ### Upgrading from PostgreSQL 18
 
 4.0 moves the bundled `postgres` service from 18 to 19. Nothing needs doing by hand: the first
-`docker compose up -d` on the new release runs `postgres-upgrade`, a one-shot container that
-upgrades the database in place with `pg_upgrade --link` before `postgres` starts, and exits. Every
-later start it finds nothing to do. Back up the volume first all the same - a link-mode upgrade
-that fails part-way leaves the old cluster unusable.
-
-```bash
-docker compose logs postgres-upgrade    # what it did
-```
+`docker compose up -d` on the new release runs [`cpm4-upgrade`](#upgrading-to-40), which upgrades
+the database in place with `pg_upgrade --link` before `postgres` starts. Back up the volume first
+all the same - a link-mode upgrade that fails part-way leaves the old cluster unusable.
 
 The old cluster stays on the volume in `18/docker`, sharing most of its files with the new one.
 Once you have signed in and everything looks right, remove it:
 
 ```bash
-docker compose run --rm --entrypoint rm postgres-upgrade -rf /var/lib/postgresql/18
+docker compose run --rm --entrypoint rm cpm4-upgrade -rf /var/lib/postgresql/18
 ```
 
-If `postgres-upgrade` fails, `postgres` does not start, and the 18 data is untouched unless the log
+If that step fails, `postgres` does not start, and the 18 data is untouched unless the log
 says the upgrade failed part-way. It connects to the old cluster as `POSTGRES_USER`, so that has to
 be the value the database was created with. A server you run yourself through `POSTGRES_HOST` is
 unaffected; the app works with 18 and 19 alike.
@@ -803,8 +824,8 @@ yourself through `POSTGRES_HOST` is unaffected; the app works with 17 and 18 ali
 
 ### Upgrading from a pre-3.0 install, which used SQLite
 
-Leave the old `.env` alone and stand up PostgreSQL first, then point `DATABASE_URL` at it - or at
-a new SQLite file (`file:/app/data/cpm.db`) to stay on SQLite. On the next start the app finds the old SQLite file, checks it against the schema it expects, and offers
+Leave the old `.env` alone except for `DATABASE_URL`: remove it to use the bundled PostgreSQL, or
+point it at a server of your own. On the next start the app finds the old SQLite file, checks it against the schema it expects, and offers
 to migrate it. If several candidate files are found, it asks which one; `LEGACY_SQLITE_PATH` pins
 one instead of scanning.
 
