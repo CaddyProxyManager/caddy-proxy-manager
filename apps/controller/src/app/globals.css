@@ -110,7 +110,7 @@
      the side it lies on. The list is the nav's second child: SideNav gives it no class either. */
   @media (prefers-reduced-motion: no-preference) {
     .astryx-side-nav[data-enter] > :nth-child(2),
-    .astryx-side-nav[data-enter] .cpm-rail-back {
+    .astryx-side-nav[data-enter] .cpm-rail-switch {
       animation: cpm-rail-enter var(--duration-medium-min) var(--ease-entrance);
     }
 

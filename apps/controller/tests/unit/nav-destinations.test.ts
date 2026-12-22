@@ -115,9 +115,9 @@ describe('resolveDrawer', () => {
 });
 
 describe('rail groups', () => {
-  it('titles every rail page but Overview, which sits above the sections', () => {
+  it('titles every rail page but Overview and Settings, which sit above the sections', () => {
     const ungrouped = ids(DESTINATIONS.filter((d) => d.id !== 'profile' && !d.railGroup));
-    expect(ungrouped).toEqual(['overview']);
+    expect(ungrouped).toEqual(['overview', 'settings']);
   });
 
   it('only uses the groups the rail renders', () => {

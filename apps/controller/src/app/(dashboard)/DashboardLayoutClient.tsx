@@ -188,7 +188,9 @@ export default function DashboardLayoutClient({
   const moreButtonRef = useRef<HTMLButtonElement>(null);
 
   // The rail's footer reaches Profile on a desktop.
-  const railItems = visibleDestinations(capabilities).filter((d) => d.id !== "profile");
+  const destinations = visibleDestinations(capabilities);
+  const settingsItem = destinations.find((d) => d.id === "settings");
+  const railItems = destinations.filter((d) => d.id !== "profile" && d.id !== "settings");
   const drawerItems = resolveDrawer(morePins, capabilities);
 
   // Settings renders its own header and padding; the list-detail pages their own full-bleed frame.
@@ -425,6 +427,12 @@ export default function DashboardLayoutClient({
           ) : (
             <SideNav
               header={railHeader}
+              // Where the Settings menu has Back, so the pointer need not move to swap again.
+              topContent={
+                settingsItem && (
+                  <div className="cpm-rail-switch">{renderRailItem(settingsItem)}</div>
+                )
+              }
               data-enter={hasSwapped || undefined}
               footer={footer}
               data-testid="main-rail"

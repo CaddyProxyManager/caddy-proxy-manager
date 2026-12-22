@@ -48,7 +48,7 @@ export default function SettingsSideNav({
       header={header}
       // Pinned, so the way back stays put while the sections scroll.
       topContent={
-        <div className="cpm-rail-back">
+        <div className="cpm-rail-switch">
           <SideNavItem
             ref={backRef}
             onClick={onBack}

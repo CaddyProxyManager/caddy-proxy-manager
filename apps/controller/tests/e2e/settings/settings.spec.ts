@@ -102,10 +102,13 @@ test.describe('Settings - sidebar navigation', () => {
     const row = main.getByRole('link', { name: 'Settings', exact: true });
     const back = settings.getByRole('button', { name: 'Back', exact: true });
 
+    const rowBox = await row.boundingBox();
     await row.click();
     await expect(settings).toBeVisible();
     await expect(main).toHaveCount(0);
     await expect(back).toBeFocused();
+    // The same spot, so the pointer need not move to swap again; polled past the slide.
+    await expect.poll(() => back.boundingBox()).toEqual(rowBox);
     await expect(settings.getByRole('link', { name: /^Caddy Proxy Manager/ })).toBeVisible();
     await expect(page).toHaveURL('/waf');
 
@@ -126,12 +129,13 @@ test.describe('Settings - sidebar navigation', () => {
     await waitForHydration(page);
     const settings = page.locator(SETTINGS_SIDEBAR);
     const main = page.locator(MAIN_RAIL);
-    const revision = /^Revision #/;
-    await expect(settings.getByRole('link', { name: revision })).toBeVisible();
+    // A fresh database has no revision yet and says so, as text rather than a link.
+    const revision = /^(Revision #|Never applied)/;
+    await expect(settings.getByText(revision)).toBeVisible();
 
     await settings.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page).toHaveURL('/settings/general');
-    await expect(main.getByRole('link', { name: revision })).toBeVisible();
+    await expect(main.getByText(revision)).toBeVisible();
 
     await main.getByRole('link', { name: 'WAF', exact: true }).click();
     await expect(page).toHaveURL('/waf');
@@ -154,6 +158,7 @@ test.describe('Settings - sidebar navigation', () => {
 
   test('breadcrumb shows correct group for each section', async ({ page }) => {
     await page.goto('/settings/general');
+    await waitForHydration(page);
     const breadcrumb = page.getByTestId('settings-breadcrumb');
 
     await expect(breadcrumb.getByText('System')).toBeVisible();

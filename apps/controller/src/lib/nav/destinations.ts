@@ -70,7 +70,7 @@ export type Destination = {
   capability: Capability | null;
   /** Behind More on a phone; unset for the tab bar's own. */
   moreGroup?: MoreGroup;
-  /** Unset sits above the titled sections, as Overview does. */
+  /** Unset sits above the titled sections, as Overview and Settings do. */
   railGroup?: RailGroup;
 };
 
@@ -201,11 +201,11 @@ export const DESTINATIONS: readonly Destination[] = [
     capability: "settings:read",
     moreGroup: "reference",
   },
+  // Pinned under the rail's search, where the Settings menu has Back.
   {
     id: "settings",
     href: "/settings",
     labelKey: "settings",
-    railGroup: "system",
     capability: "settings:read",
     moreGroup: "instance",
   },
