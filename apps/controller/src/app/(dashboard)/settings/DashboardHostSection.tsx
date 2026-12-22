@@ -3,7 +3,7 @@
 import { Globe } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
-import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { Collapsible, CollapsibleGroup } from "@astryxdesign/core/Collapsible";
 import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
@@ -140,19 +140,24 @@ export function DashboardHostSection({
               </WarnAlert>
             )}
             {options && (
-              <Collapsible
-                defaultIsOpen={false}
-                trigger={
-                  <Text type="label" size="lg">
-                    {t("dashboardProxyOptions")}
-                  </Text>
-                }
-              >
-                <VStack gap={3} padding={2}>
-                  <Text type="supporting">{t("dashboardProxyOptionsHelp")}</Text>
-                  <DashboardHostOptionsFields data={options} />
-                </VStack>
-              </Collapsible>
+              // Only for the density: on its own the trigger is no taller than its text.
+              <CollapsibleGroup density="spacious">
+                <Collapsible
+                  value="options"
+                  // As far in as the options below it.
+                  className="[&>.astryx-collapsible-trigger]:rounded-md [&>.astryx-collapsible-trigger]:px-2 [&>.astryx-collapsible-trigger]:hover:bg-overlay-hover"
+                  trigger={
+                    <Text type="label" size="lg">
+                      {t("dashboardProxyOptions")}
+                    </Text>
+                  }
+                >
+                  <VStack gap={3} padding={2}>
+                    <Text type="supporting">{t("dashboardProxyOptionsHelp")}</Text>
+                    <DashboardHostOptionsFields data={options} />
+                  </VStack>
+                </Collapsible>
+              </CollapsibleGroup>
             )}
             {/* When cutting the reader's own route, the button asks and the dialog submits. */}
             {losingOwnAccess ? (
