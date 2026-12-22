@@ -332,7 +332,7 @@ export function CaddyBuildFields({
 
   return (
     <VStack gap={5}>
-      <input type="hidden" name="agentRowId" value={String(target)} />
+      <input type="hidden" data-unsaved-label="none" name="agentRowId" value={String(target)} />
       {target !== FLEET && follows && <input type="hidden" name="followFleetDefault" value="1" />}
 
       {agents.length > 0 && (

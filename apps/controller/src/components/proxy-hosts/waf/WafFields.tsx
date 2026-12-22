@@ -79,17 +79,63 @@ export function WafFields({ value, showModeSelector = true }: Props) {
   return (
     <Card>
       <input type="hidden" name="wafPresent" value="1" />
-      <input type="hidden" name="wafEnabled" value={enabled ? "on" : ""} />
-      <input type="hidden" name="wafMode" value={wafMode} />
-      <input type="hidden" name="wafEngineMode" value={engineMode} />
-      <input type="hidden" name="wafLoadOwaspCrs" value={loadCrs ? "on" : ""} />
-      <input type="hidden" name="wafCustomDirectives" value={customDirectives} />
-      <input type="hidden" name="wafPresetIds" value={JSON.stringify(presetIds)} />
-      <input type="hidden" name="wafPluginIds" value={JSON.stringify(pluginIds)} />
-      <input type="hidden" name="wafRequestBodyLimitMb" value={bodyLimitMb ?? ""} />
-      <input type="hidden" name="wafRequestBodyInMemoryLimitMb" value={inMemoryLimitMb ?? ""} />
       <input
         type="hidden"
+        data-unsaved-label={t("enableWebApplicationFirewall")}
+        name="wafEnabled"
+        value={enabled ? "on" : ""}
+      />
+      <input
+        type="hidden"
+        data-unsaved-label={t("globalRuleHandling")}
+        name="wafMode"
+        value={wafMode}
+      />
+      <input
+        type="hidden"
+        data-unsaved-label={t("engineMode")}
+        name="wafEngineMode"
+        value={engineMode}
+      />
+      <input
+        type="hidden"
+        data-unsaved-label={t("owaspCrsLabel")}
+        name="wafLoadOwaspCrs"
+        value={loadCrs ? "on" : ""}
+      />
+      <input
+        type="hidden"
+        data-unsaved-label={t("customSeclangDirectives")}
+        name="wafCustomDirectives"
+        value={customDirectives}
+      />
+      <input
+        type="hidden"
+        data-unsaved-label="none"
+        name="wafPresetIds"
+        value={JSON.stringify(presetIds)}
+      />
+      <input
+        type="hidden"
+        data-unsaved-label="none"
+        name="wafPluginIds"
+        value={JSON.stringify(pluginIds)}
+      />
+      <input
+        type="hidden"
+        data-unsaved-label={t("maxBodySizeMib", { max: MAX_BODY_LIMIT_MIB })}
+        name="wafRequestBodyLimitMb"
+        value={bodyLimitMb ?? ""}
+      />
+      <input
+        type="hidden"
+        data-unsaved-label={t("bufferedInMemoryMib")}
+        name="wafRequestBodyInMemoryLimitMb"
+        value={inMemoryLimitMb ?? ""}
+      />
+      <input
+        type="hidden"
+        data-unsaved-label={t("overLimitAction")}
         name="wafRequestBodyLimitAction"
         value={limitAction === "inherit" ? "" : limitAction}
       />

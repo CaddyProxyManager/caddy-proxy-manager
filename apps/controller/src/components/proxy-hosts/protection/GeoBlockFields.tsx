@@ -461,7 +461,12 @@ export function GeoBlockFields({ initialValues, showModeSelector = true }: GeoBl
   return (
     <Card>
       <input type="hidden" name="geoblockPresent" value="1" />
-      <input type="hidden" name="geoblockMode" value={mode} />
+      <input
+        type="hidden"
+        data-unsaved-label={t("globalRuleHandling")}
+        name="geoblockMode"
+        value={mode}
+      />
 
       <VStack gap={4}>
         <HStack justify="between" vAlign="start" gap={2}>

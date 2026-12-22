@@ -144,74 +144,77 @@ export function DynamicDnsSection({
             <Banner status="info" title={t("noProvidersTitle")} description={t("noProviders")} />
           )}
 
-          <input type="hidden" name="ddnsRecordSetsJson" value={recordSetsJson(rows)} />
-          {rows.map((row, index) => (
-            <VStack key={row.rowId} gap={3}>
-              {index > 0 && <Divider />}
-              <HStack justify="between" vAlign="center" gap={2}>
-                <Text type="body" size="sm" weight="semibold">
-                  {t("recordSet", { index: index + 1 })}
-                </Text>
-                <IconButton
+          {/* In a box of its own, so a changed set marks only the sets as unsaved. */}
+          <VStack gap={4}>
+            <input type="hidden" name="ddnsRecordSetsJson" value={recordSetsJson(rows)} />
+            {rows.map((row, index) => (
+              <VStack key={row.rowId} gap={3}>
+                {index > 0 && <Divider />}
+                <HStack justify="between" vAlign="center" gap={2}>
+                  <Text type="body" size="sm" weight="semibold">
+                    {t("recordSet", { index: index + 1 })}
+                  </Text>
+                  <IconButton
+                    variant="ghost"
+                    size="sm"
+                    label={t("removeRecordSet", { index: index + 1 })}
+                    icon={<Trash2 />}
+                    onClick={() => removeRow(row.rowId)}
+                  />
+                </HStack>
+                <Grid columns={{ minWidth: 220, max: 2 }} gap={3}>
+                  <Selector
+                    label={tCommon("provider")}
+                    description={t("providerHelp")}
+                    size="sm"
+                    options={providerOptions}
+                    value={row.provider}
+                    onChange={(next) => updateRow(row.rowId, "provider", next)}
+                    placeholder={t("providerPlaceholder")}
+                  />
+                  <TextInput
+                    startIcon={Globe}
+                    {...NO_SPELLCHECK}
+                    label={t("zone")}
+                    description={t("zoneHelp")}
+                    size="sm"
+                    placeholder="example.com"
+                    value={row.zone}
+                    onChange={(next) => updateRow(row.rowId, "zone", next)}
+                  />
+                  <TextInput
+                    {...NO_SPELLCHECK}
+                    label={t("names")}
+                    description={t("namesHelp")}
+                    size="sm"
+                    placeholder="@, home"
+                    value={row.names}
+                    onChange={(next) => updateRow(row.rowId, "names", next)}
+                  />
+                  <Selector
+                    label={tCommon("agent")}
+                    description={t("agentHelp")}
+                    size="sm"
+                    options={agentOptions}
+                    value={row.agent}
+                    onChange={(next) => updateRow(row.rowId, "agent", next)}
+                  />
+                </Grid>
+              </VStack>
+            ))}
+            {rows.length < DYNAMIC_DNS_MAX_RECORD_SETS && (
+              <HStack>
+                <Button
                   variant="ghost"
                   size="sm"
-                  label={t("removeRecordSet", { index: index + 1 })}
-                  icon={<Trash2 />}
-                  onClick={() => removeRow(row.rowId)}
+                  label={tCommon("add")}
+                  icon={<Plus />}
+                  onClick={addRow}
+                  isDisabled={providerOptions.length === 0}
                 />
               </HStack>
-              <Grid columns={{ minWidth: 220, max: 2 }} gap={3}>
-                <Selector
-                  label={tCommon("provider")}
-                  description={t("providerHelp")}
-                  size="sm"
-                  options={providerOptions}
-                  value={row.provider}
-                  onChange={(next) => updateRow(row.rowId, "provider", next)}
-                  placeholder={t("providerPlaceholder")}
-                />
-                <TextInput
-                  startIcon={Globe}
-                  {...NO_SPELLCHECK}
-                  label={t("zone")}
-                  description={t("zoneHelp")}
-                  size="sm"
-                  placeholder="example.com"
-                  value={row.zone}
-                  onChange={(next) => updateRow(row.rowId, "zone", next)}
-                />
-                <TextInput
-                  {...NO_SPELLCHECK}
-                  label={t("names")}
-                  description={t("namesHelp")}
-                  size="sm"
-                  placeholder="@, home"
-                  value={row.names}
-                  onChange={(next) => updateRow(row.rowId, "names", next)}
-                />
-                <Selector
-                  label={tCommon("agent")}
-                  description={t("agentHelp")}
-                  size="sm"
-                  options={agentOptions}
-                  value={row.agent}
-                  onChange={(next) => updateRow(row.rowId, "agent", next)}
-                />
-              </Grid>
-            </VStack>
-          ))}
-          {rows.length < DYNAMIC_DNS_MAX_RECORD_SETS && (
-            <HStack>
-              <Button
-                variant="ghost"
-                size="sm"
-                label={tCommon("add")}
-                icon={<Plus />}
-                onClick={addRow}
-                isDisabled={providerOptions.length === 0}
-              />
-            </HStack>
-          )}
+            )}
+          </VStack>
 
           <Divider />
           <Grid columns={{ minWidth: 220, max: 2 }} gap={3}>

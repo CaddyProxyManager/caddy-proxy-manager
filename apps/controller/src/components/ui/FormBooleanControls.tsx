@@ -44,7 +44,14 @@ function ResetSafe({
   return (
     <>
       <Fragment key={generation}>{children}</Fragment>
-      <input ref={anchor} type="hidden" name={htmlName} value={booleanFormValue(value)} />
+      <input
+        ref={anchor}
+        type="hidden"
+        // The control above is what the settings page marks as unsaved (PageBlocks.tsx).
+        data-unsaved-label="previous"
+        name={htmlName}
+        value={booleanFormValue(value)}
+      />
     </>
   );
 }

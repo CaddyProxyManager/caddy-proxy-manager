@@ -344,6 +344,39 @@ test.describe('Settings - General', () => {
   });
 });
 
+test.describe('Settings - unsaved marks', () => {
+  const marked = (page: Page) => page.locator('label[data-unsaved="true"]');
+
+  // A switch posts through a hidden input with no label, which once marked every label around it.
+  test('one switch marks only its own label', async ({ page }) => {
+    await page.goto('/settings/dashboard');
+    await waitForHydration(page);
+    await page.getByRole('switch', { name: 'Serve it over HTTPS' }).click();
+    await expect(marked(page)).toHaveText(['Serve it over HTTPS']);
+
+    await page.getByRole('switch', { name: 'Reverse proxy this dashboard' }).click();
+    await expect(marked(page)).toHaveText(['Reverse proxy this dashboard', 'Serve it over HTTPS']);
+  });
+
+  test('a switch that reveals fields does not mark them', async ({ page }) => {
+    await page.goto('/settings/dashboard');
+    await waitForHydration(page);
+    await page.getByRole('button', { name: 'Proxy options' }).click();
+    await page.getByRole('switch', { name: 'Enable forward auth' }).click();
+    await expect(page.getByLabel('Auth server URL')).toBeVisible();
+    await expect(marked(page)).toHaveText(['Enable forward auth']);
+  });
+
+  test('a list row marks only its own list', async ({ page }) => {
+    await page.goto('/settings/dashboard');
+    await waitForHydration(page);
+    await page.getByRole('button', { name: 'Proxy options' }).click();
+    await page.getByRole('button', { name: 'Add path allow' }).click();
+    await page.getByPlaceholder('/secret').first().fill('/only-this');
+    await expect(marked(page)).toHaveCount(1);
+  });
+});
+
 // ─── Default Response section (unknown hosts - issue #241) ──────────────────
 
 test.describe('Settings - Default Response', () => {

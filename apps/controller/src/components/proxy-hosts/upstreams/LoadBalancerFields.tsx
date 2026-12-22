@@ -161,7 +161,12 @@ export function LoadBalancerFields({
 
         {enabled && (
           <VStack gap={6}>
-            <input type="hidden" name="lbPolicy" value={policy} />
+            <input
+              type="hidden"
+              data-unsaved-label={t("selectionPolicy")}
+              name="lbPolicy"
+              value={policy}
+            />
             <Selector
               label={t("selectionPolicy")}
               options={loadBalancingPolicies(t)}

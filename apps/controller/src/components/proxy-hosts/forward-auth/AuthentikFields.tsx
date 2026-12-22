@@ -86,7 +86,12 @@ export function AuthentikFields({
     <Card>
       <input type="hidden" name="authentikPresent" value="1" />
       <input type="hidden" name="authentikEnabledPresent" value="1" />
-      <input type="hidden" name="authentikEnabled" value={enabled ? "true" : "false"} />
+      <input
+        type="hidden"
+        data-unsaved-label={t("enableAuthentikForwardAuth")}
+        name="authentikEnabled"
+        value={enabled ? "true" : "false"}
+      />
       {/* Unconditional: the action reads it to decide whether to write setOutpostHostHeader. */}
       <input type="hidden" name="authentikSetHostHeaderPresent" value="1" />
 

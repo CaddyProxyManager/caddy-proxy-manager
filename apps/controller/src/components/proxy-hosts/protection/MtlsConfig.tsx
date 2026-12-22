@@ -117,7 +117,12 @@ export function MtlsFields({
   return (
     <Card>
       <input type="hidden" name="mtlsPresent" value="1" />
-      <input type="hidden" name="mtlsEnabled" value={enabled ? "true" : "false"} />
+      <input
+        type="hidden"
+        data-unsaved-label={t("enableMtls")}
+        name="mtlsEnabled"
+        value={enabled ? "true" : "false"}
+      />
       {enabled &&
         selectedCertIds.map((id) => (
           <input key={`c${id}`} type="hidden" name="mtlsCertId" value={String(id)} />

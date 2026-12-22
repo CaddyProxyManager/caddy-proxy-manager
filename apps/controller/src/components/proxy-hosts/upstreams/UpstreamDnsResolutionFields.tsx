@@ -75,7 +75,6 @@ export function UpstreamDnsResolutionFields({
         }
       >
         <VStack gap={4}>
-          <input type="hidden" name="upstreamDnsResolutionMode" value={currentMode} />
           <Selector
             label={t("resolutionMode")}
             options={MODE_OPTIONS.map((o) => ({ value: o.value, label: t(o.key) }))}
@@ -83,14 +82,25 @@ export function UpstreamDnsResolutionFields({
             onChange={(next) => setCurrentMode(next as ResolutionMode)}
             description={t("dnsPinningModeHelp")}
           />
+          <input
+            type="hidden"
+            data-unsaved-label="previous"
+            name="upstreamDnsResolutionMode"
+            value={currentMode}
+          />
 
-          <input type="hidden" name="upstreamDnsResolutionFamily" value={currentFamily} />
           <Selector
             label={t("addressFamilyPreference")}
             options={FAMILY_OPTIONS.map((o) => ({ value: o.value, label: t(o.key) }))}
             value={currentFamily}
             onChange={(next) => setCurrentFamily(next as FamilyMode)}
             description={tSettings("dnsAddressFamilyHelp")}
+          />
+          <input
+            type="hidden"
+            data-unsaved-label="previous"
+            name="upstreamDnsResolutionFamily"
+            value={currentFamily}
           />
 
           <Banner

@@ -233,38 +233,50 @@ function controlValues(form: HTMLFormElement): Map<Element, string> {
   return values;
 }
 
-/** Keyed by field name, which survives a re-render. */
-function valuesByName(form: HTMLFormElement): Map<string, string> {
-  const values = new Map<string, string>();
+/** Keyed by field name, which survives a re-render. A list, since a repeated field shares one. */
+function valuesByName(form: HTMLFormElement): Map<string, string[]> {
+  const values = new Map<string, string[]>();
   for (const [control, value] of controlValues(form)) {
-    values.set((control as HTMLInputElement).name, value);
+    const { name } = control as HTMLInputElement;
+    values.set(name, [...(values.get(name) ?? []), value]);
   }
   return values;
 }
 
-/** The smallest ancestor holding a label; marking it lets one CSS rule reach any control's box. */
+/**
+ * The box to mark for a control: the smallest ancestor holding a label. A hidden input has no label
+ * of its own, so `data-unsaved-label` can name the one it stands for, or say "previous" for the
+ * element before it. Past its own parent only a box with a single label counts: a wider one holds
+ * other settings.
+ */
 function fieldOf(control: Element, form: HTMLFormElement): Element | null {
+  const named = control.getAttribute("data-unsaved-label");
+  if (named === "previous") return control.previousElementSibling;
+  if (named !== null) {
+    const labels = [...(control.parentElement?.querySelectorAll("label") ?? [])];
+    return labels.find((label) => label.textContent?.startsWith(named))?.parentElement ?? null;
+  }
+  const isHidden = (control as HTMLInputElement).type === "hidden";
   for (let node = control.parentElement; node && node !== form; node = node.parentElement) {
-    if (node.querySelector("label")) return node;
+    const count = node.querySelectorAll("label").length;
+    if (count === 0) continue;
+    return isHidden && count > 1 && node !== control.parentElement ? null : node;
   }
   return null;
 }
 
-/**
- * All labels for its id (EnvLabelledField draws two). A switch's hidden input has no id, so it
- * takes the labels of its nearest labelled ancestor.
- */
-function labelsFor(control: Element, form: HTMLFormElement): Element[] {
+/** All labels for its id (EnvLabelledField draws two), or those in the box it is marked by. */
+function labelsFor(
+  control: Element,
+  field: Element | null,
+  form: HTMLFormElement,
+): Iterable<Element> {
   const id = (control as HTMLInputElement).id;
   if (id) {
-    const byId = [...form.querySelectorAll(`label[for="${CSS.escape(id)}"]`)];
+    const byId = form.querySelectorAll(`label[for="${CSS.escape(id)}"]`);
     if (byId.length > 0) return byId;
   }
-  for (let node = control.parentElement; node && node !== form; node = node.parentElement) {
-    const labels = [...node.querySelectorAll("label")];
-    if (labels.length > 0) return labels;
-  }
-  return [];
+  return field?.querySelectorAll("label") ?? [];
 }
 
 /**
@@ -274,21 +286,27 @@ function labelsFor(control: Element, form: HTMLFormElement): Element[] {
  */
 function markUnsaved(
   form: HTMLFormElement,
-  baseline: Map<string, string>,
+  baseline: Map<string, string[]>,
   staged: ReadonlySet<string>,
 ): void {
   const labels = new Set<Element>();
   const fields = new Set<Element>();
+  const seen = new Map<string, number>();
   for (const [control, value] of controlValues(form)) {
-    const before = baseline.get((control as HTMLInputElement).name);
+    const { name, type } = control as HTMLInputElement;
+    const index = seen.get(name) ?? 0;
+    seen.set(name, index + 1);
+    const before = baseline.get(name);
+    // A checkable's value is only its state, so position tells it from its namesakes.
+    const isCheckable = type === "checkbox" || type === "radio";
+    const isKept = isCheckable ? before?.[index] === value : before?.includes(value);
     // Staged-but-unapplied fields match their own baseline on load, hence the separate set.
-    const unsaved =
-      staged.has((control as HTMLInputElement).name) || (before !== undefined && before !== value);
+    const unsaved = staged.has(name) || (before !== undefined && !isKept);
     if (!unsaved) continue;
     // A hidden input standing for several fields at once; its visible controls mark themselves.
     if (control.getAttribute("data-unsaved-label") === "none") continue;
-    for (const label of labelsFor(control, form)) labels.add(label);
     const field = fieldOf(control, form);
+    for (const label of labelsFor(control, field, form)) labels.add(label);
     if (field) fields.add(field);
   }
 
@@ -335,7 +353,7 @@ function useDirtyForms(
     const saveable = () => forms().filter((form) => form.getAttribute("data-page-save") !== "off");
     // Keyed by formKey so a form React re-creates keeps its baseline.
     const baselines = new Map<string, string>();
-    const fieldBaselines = new Map<string, Map<string, string>>();
+    const fieldBaselines = new Map<string, Map<string, string[]>>();
     let frame = 0;
 
     const rebaseline = () => {

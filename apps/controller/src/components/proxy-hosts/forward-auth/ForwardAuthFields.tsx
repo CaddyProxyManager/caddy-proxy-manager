@@ -104,7 +104,12 @@ export function ForwardAuthFields({
     <Card>
       <input type="hidden" name="forwardAuthPresent" value="1" />
       <input type="hidden" name="forwardAuthEnabledPresent" value="1" />
-      <input type="hidden" name="forwardAuthEnabled" value={enabled ? "true" : "false"} />
+      <input
+        type="hidden"
+        data-unsaved-label={t("enableForwardAuth")}
+        name="forwardAuthEnabled"
+        value={enabled ? "true" : "false"}
+      />
       <input type="hidden" name="forwardAuthApiSplitPresent" value="1" />
 
       <VStack gap={4}>

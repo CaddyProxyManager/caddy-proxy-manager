@@ -277,7 +277,12 @@ export function RateLimitFields({
   return (
     <Card>
       <input type="hidden" name="rateLimitPresent" value="1" />
-      <input type="hidden" name="rateLimitMode" value={mode} />
+      <input
+        type="hidden"
+        data-unsaved-label={t("rateLimitMode")}
+        name="rateLimitMode"
+        value={mode}
+      />
       <VStack gap={4}>
         <HStack justify="between" vAlign="center" gap={4}>
           <VStack gap={1}>

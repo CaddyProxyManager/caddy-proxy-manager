@@ -39,7 +39,12 @@ export function SsoEnforcementSection({
             onChange={setEnforced}
           />
           {/* Switch and MultiSelector have no form names. */}
-          <input type="hidden" name="enforced" value={String(enforced)} />
+          <input
+            type="hidden"
+            data-unsaved-label="previous"
+            name="enforced"
+            value={String(enforced)}
+          />
           <MultiSelector
             label={t("breakGlass")}
             description={t("breakGlassHelp", { max: MAX_BREAK_GLASS_ACCOUNTS })}
@@ -52,14 +57,24 @@ export function SsoEnforcementSection({
             value={breakGlass}
             onChange={(next) => setBreakGlass(next.slice(0, MAX_BREAK_GLASS_ACCOUNTS))}
           />
-          <input type="hidden" name="breakGlassUserIds" value={breakGlass.join(",")} />
+          <input
+            type="hidden"
+            data-unsaved-label="previous"
+            name="breakGlassUserIds"
+            value={breakGlass.join(",")}
+          />
           <Switch
             label={t("allowLdap")}
             description={t("allowLdapHelp")}
             value={allowLdap}
             onChange={setAllowLdap}
           />
-          <input type="hidden" name="allowLdap" value={String(allowLdap)} />
+          <input
+            type="hidden"
+            data-unsaved-label="previous"
+            name="allowLdap"
+            value={String(allowLdap)}
+          />
           <Text type="supporting" color="secondary">
             {t("liftHelp")}
           </Text>
