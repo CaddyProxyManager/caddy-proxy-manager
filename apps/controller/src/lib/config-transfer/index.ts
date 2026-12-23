@@ -52,8 +52,9 @@ import {
   type Row,
   SPEC_BY_TABLE,
   type TableSpec,
-  itemLabel,
+  keyLabel,
   naturalKey,
+  rowLabel,
 } from "./spec";
 
 export { CONFIG_SECTIONS, MAX_CONFIG_BYTES, type ConfigSection } from "./format";
@@ -657,7 +658,7 @@ async function planImport(file: ConfigFile): Promise<Plan> {
       const base = index.baseOf.get(raw.id ?? raw.key);
       const item: ConfigImportItem = {
         table: spec.table,
-        label: itemLabel(spec.table, key ?? base ?? String(raw.name ?? raw.id ?? "")),
+        label: rowLabel(spec.table, raw, fileRef) ?? String(raw.name ?? raw.id ?? ""),
         action: "create",
         reason: null,
         values: {},
@@ -742,7 +743,7 @@ async function planImport(file: ConfigFile): Promise<Plan> {
       if (agent) return String(agent.name);
     }
     for (const [key, localId] of resolvedFor(table))
-      if (localId === id) return itemLabel(table, key);
+      if (localId === id) return keyLabel(table, key);
     return `#${String(id)}`;
   };
   const display = (table: string, row: Row, omit: readonly string[] = []): Row => {

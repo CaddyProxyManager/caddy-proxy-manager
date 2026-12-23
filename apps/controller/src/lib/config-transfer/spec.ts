@@ -179,7 +179,7 @@ export function naturalKey(table: string, row: Row, ref: RefKey): string | null 
       return text(row.fingerprintSha256) || null;
     case "waf_exclusions": {
       const host = row.proxyHostId == null ? "*" : ref("proxy_hosts", row.proxyHostId);
-      return host === null ? null : exclusionKey(row, host);
+      return host === null ? null : exclusionParts(row, host).join("|");
     }
     case "blocked_sources":
       return `${text(row.kind)}|${text(row.value)}`;
@@ -202,7 +202,7 @@ function listOf(value: unknown): unknown[] {
 }
 
 /** Order-free, and the same for a row from before sets, which held one of each. */
-function exclusionKey(row: Row, host: string): string {
+function exclusionParts(row: Row, host: string): string[] {
   const legacy = row.ruleIds === undefined;
   const ruleIds = legacy ? [row.ruleId] : listOf(row.ruleIds);
   const paths = legacy
@@ -224,15 +224,19 @@ function exclusionKey(row: Row, host: string): string {
     paths.sort().join(","),
     text(row.target),
     clientIps.map(String).sort().join(","),
-  ].join("|");
+  ];
 }
 
-/** What the preview calls a row. */
-export function itemLabel(table: string, key: string): string {
-  if (table === "waf_exclusions") {
-    const [rule, host, path, target, clientIp] = key.split("|");
-    return [rule, host === "*" ? "" : host, path, target, clientIp].filter(Boolean).join(" ");
-  }
-  if (table === "blocked_sources") return key.replace("|", " ");
-  return key;
+/** What the preview calls the row a key names. */
+export function keyLabel(table: string, key: string): string {
+  return table === "blocked_sources" ? key.replace("|", " ") : key;
+}
+
+/** What the preview calls a row; null when it has no key. */
+export function rowLabel(table: string, row: Row, ref: RefKey): string | null {
+  const key = naturalKey(table, row, ref);
+  if (key === null || table !== "waf_exclusions") return key && keyLabel(table, key);
+  // From the row, not the key: a path regex holds pipes of its own.
+  const host = row.proxyHostId == null ? "" : (ref("proxy_hosts", row.proxyHostId) ?? "");
+  return exclusionParts(row, host).filter(Boolean).join(" ");
 }

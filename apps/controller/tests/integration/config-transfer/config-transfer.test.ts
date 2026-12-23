@@ -609,6 +609,38 @@ describe('imported rows are checked as a save checks them', () => {
   });
 });
 
+const pipedSource = await createTestDb();
+db = pipedSource;
+await user(1, 'admin@example.com');
+await db.insert(schema.proxyHosts).values({
+  id: 1,
+  name: 'app',
+  domains: '["app.example.com"]',
+  upstreams: '["a:80"]',
+  ...at,
+});
+await db.insert(schema.wafExclusions).values({
+  ruleIds: '[942100]',
+  proxyHostId: 1,
+  paths: JSON.stringify([{ type: 'regex', value: '^/(a|b|c)/' }]),
+  target: 'ARGS:x',
+  clientIps: '["192.0.2.4"]',
+  reason: '',
+  ...at,
+});
+
+it('labels an exclusion in full when its path holds pipes', async () => {
+  db = pipedSource;
+  const file = await exportConfig(PASSPHRASE);
+  db = target;
+  await user(1, 'admin@example.com');
+  const preview = await previewConfigImport(file, PASSPHRASE);
+  expect(preview.items.find((i) => i.table === 'waf_exclusions')).toMatchObject({
+    action: 'create',
+    label: '942100 app regex:^/(a|b|c)/ ARGS:x 192.0.2.4',
+  });
+});
+
 const ambiguousSource = await createTestDb();
 db = ambiguousSource;
 await user(1, 'admin@example.com');
