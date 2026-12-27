@@ -229,7 +229,8 @@ function exclusionParts(row: Row, host: string): string[] {
 
 /** What the preview calls the row a key names. */
 export function keyLabel(table: string, key: string): string {
-  return table === "blocked_sources" ? key.replace("|", " ") : key;
+  // Only the separator after the kind: the rest is the value, shown as it is.
+  return table === "blocked_sources" ? key.replace(/^([^|]*)[|]/, "$1 ") : key;
 }
 
 /** What the preview calls a row; null when it has no key. */
