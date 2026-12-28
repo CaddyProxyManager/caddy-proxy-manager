@@ -477,7 +477,7 @@ services:
   # COMPOSE_PROFILES is needed only with no agent.
   clickhouse:
     container_name: caddy-proxy-manager-clickhouse
-    image: clickhouse/clickhouse-server:26.11.24.18-alpine@sha256:4a948568fca0b66ca4e25e0e8e29a751b627195f201e1b621253ffea5e8cd231
+    image: clickhouse/clickhouse-server:26.12.6.9-alpine@sha256:a52280bd63cc88e77a6c7e267a23c3a0d28180b70b1da8fe050956f37f5ad271
     profiles: [clickhouse]
     restart: unless-stopped
     environment:
