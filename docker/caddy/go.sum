@@ -304,8 +304,8 @@ github.com/fuomag9/caddy-blocker-plugin v0.0.0-20261108162404-6723383546a3 h1:zW
 github.com/fuomag9/caddy-blocker-plugin v0.0.0-20261108162404-6723383546a3/go.mod h1:MfWBGhBE5hcMPLOwOKoM3fmEIbN6fESyVXYUkhQKn88=
 github.com/fxamacker/cbor/v2 v2.9.4 h1:xwjVlxEMR3S605oUlgBjKLTTeGFciYPGYCtF/35LKGo=
 github.com/fxamacker/cbor/v2 v2.9.4/go.mod h1:vM4b+DJCtHn+zz7h3FFp/hDAI9WNWCsZj23V5ytsSxQ=
-github.com/gaissmai/bart v0.28.0 h1:89yZLo8NmyqD0RYgJ3QO9HhqqGGw+oWhf90cZm69Lko=
-github.com/gaissmai/bart v0.28.0/go.mod h1:GREWQfTLRWz/c5FTOsIw+KkscuFkIV5t8Rp7Nd1Td5c=
+github.com/gaissmai/bart v0.31.2 h1:ZnPi6Rv1CzM8Xbyhl/CMlnLNWWxsVTFRvRHGQyktykE=
+github.com/gaissmai/bart v0.31.2/go.mod h1:GREWQfTLRWz/c5FTOsIw+KkscuFkIV5t8Rp7Nd1Td5c=
 github.com/gammazero/deque v0.2.1 h1:qSdsbG6pgp6nL7A0+K/B7s12mcCY/5l5SIUpMOl+dC0=
 github.com/gammazero/deque v0.2.1/go.mod h1:LFroj8x4cMYCukHJDbxFCkT+r9AndaJnFMuZDV34tuU=
 github.com/github/fakeca v0.1.0 h1:Km/MVOFvclqxPM9dZBC4+QE564nU4gz4iZ0D9pMw28I=
@@ -439,10 +439,10 @@ github.com/hdevalence/ed25519consensus v0.2.0 h1:37ICyZqdyj0lAZ8P4D1d1id3HqbbG1N
 github.com/hdevalence/ed25519consensus v0.2.0/go.mod h1:w3BHWjwJbFU29IRHL1Iqkw3sus+7FctEyM4RqDxYNzo=
 github.com/hetznercloud/hcloud-go/v2 v2.37.0 h1:PMnuOA8pL8aHLLPp6nnnCTo2Xk2tqu4dAfYsC3bWdT0=
 github.com/hetznercloud/hcloud-go/v2 v2.37.0/go.mod h1:zaDOCKmpnI86ftoCpUpaiYaw9Wew1ib1AcXTh96deYI=
-github.com/hslatman/caddy-crowdsec-bouncer v0.15.1 h1:mBzIS1Hg8H7PuWI52xbixR/aWeY8QO0MFdSFabsBtq4=
-github.com/hslatman/caddy-crowdsec-bouncer v0.15.1/go.mod h1:g+bQYq1OoKHBj5Bk0iP+8P8c4+03NH2py7SgoMmtY9M=
-github.com/hslatman/ipstore v0.5.0 h1:pFbh8OKWOCttHwMvjtF9O02vPKI5HSHlhRk5hlO82rk=
-github.com/hslatman/ipstore v0.5.0/go.mod h1:IauyP66Q5kk1mfjysfAfa2Y4AnN7tFLYJlYHhkPlEPY=
+github.com/hslatman/caddy-crowdsec-bouncer v0.15.2 h1:0HiGxQWhac5CIDb9ZIBp8lLlnKIlZhOnRVBSe5HxIUU=
+github.com/hslatman/caddy-crowdsec-bouncer v0.15.2/go.mod h1:wC+F2xH4gCGKvVAFagVrCSzmVx84LJSUy1nTU2IjXrU=
+github.com/hslatman/ipstore v0.6.0 h1:EdgIxdvUK8kU3tytxLDnZ9ojGui4p7G5A+ZkT5bG9Wc=
+github.com/hslatman/ipstore v0.6.0/go.mod h1:IbKMJN0ERwxep6dPBPzT40I58C7S2Tgvsg8odaJ5zJo=
 github.com/huandu/xstrings v1.6.1 h1:yYdKSd6Sjv3fNZt9BDjl1FDsPNfQEaYi19L5LzK2JKs=
 github.com/huandu/xstrings v1.6.1/go.mod h1:y5/lhBue+AyNmUVz9RLU9xbLR0o4KIIExikq4ovT0aE=
 github.com/huin/goupnp v1.3.0 h1:UvLUlWDNpoUdYzb2TCn+MuTWtcjXKSza2n6CBdQ0xXc=
