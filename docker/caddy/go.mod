@@ -49,7 +49,7 @@ require (
 	github.com/darkweak/storages/redis/caddy v0.0.23
 	github.com/darkweak/storages/simplefs/caddy v0.0.23
 	github.com/fuomag9/caddy-blocker-plugin v0.0.0-20261108162404-6723383546a3
-	github.com/hslatman/caddy-crowdsec-bouncer v0.15.1
+	github.com/hslatman/caddy-crowdsec-bouncer v0.15.2
 	github.com/mholt/caddy-dynamicdns v0.0.0-20260805195708-67d107a42c02
 	github.com/mholt/caddy-l4 v0.1.3
 	github.com/mholt/caddy-ratelimit v0.1.1-0.20260612195517-5625512f24f6
@@ -137,7 +137,7 @@ require (
 	github.com/felixge/httpsnoop v1.1.0 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/fxamacker/cbor/v2 v2.9.4 // indirect
-	github.com/gaissmai/bart v0.28.0 // indirect
+	github.com/gaissmai/bart v0.31.2 // indirect
 	github.com/gammazero/deque v0.2.1 // indirect
 	github.com/go-jose/go-jose/v3 v3.0.5 // indirect
 	github.com/go-jose/go-jose/v4 v4.1.9 // indirect
@@ -188,7 +188,7 @@ require (
 	github.com/hashicorp/go-retryablehttp v0.7.8 // indirect
 	github.com/hdevalence/ed25519consensus v0.2.0 // indirect
 	github.com/hetznercloud/hcloud-go/v2 v2.37.0 // indirect
-	github.com/hslatman/ipstore v0.5.0 // indirect
+	github.com/hslatman/ipstore v0.6.0 // indirect
 	github.com/huandu/xstrings v1.6.1 // indirect
 	github.com/huin/goupnp v1.3.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
