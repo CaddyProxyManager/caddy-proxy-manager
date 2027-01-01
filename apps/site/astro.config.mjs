@@ -32,7 +32,7 @@ function sitemapAlias() {
 /**
  * The stable site at caddyproxy.com, or dev.caddyproxy.com from main (site.yml). `||`: CI passes an
  * unset input as the empty string. Only the stable site is indexed, so search never lands on
- * unreleased docs.
+ * unreleased docs; the dev robots.txt allows crawling, or the `noindex` would go unread.
  */
 const site = process.env.SITE_URL || "https://caddyproxy.com";
 const indexed = site === "https://caddyproxy.com";
@@ -43,10 +43,9 @@ function robots() {
     hooks: {
       /** @param {{ dir: URL }} options */
       "astro:build:done": async ({ dir }) => {
-        const body = indexed
-          ? ["User-agent: *", "Allow: /", "", `Sitemap: ${site}/sitemap.xml`, ""].join("\n")
-          : ["User-agent: *", "Disallow: /", ""].join("\n");
-        await writeFile(new URL("robots.txt", dir), body);
+        const lines = ["User-agent: *", "Allow: /", ""];
+        if (indexed) lines.push(`Sitemap: ${site}/sitemap.xml`, "");
+        await writeFile(new URL("robots.txt", dir), lines.join("\n"));
       },
     },
   };
